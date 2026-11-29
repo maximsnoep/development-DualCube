@@ -26,11 +26,17 @@ use dualcube_types::prelude::*;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// Seconds DiskScissors gets per loop, one rung per round. A round runs only for loops that ran
+/// out of time on the rung before (and, in [`run_with`], only when no spanning tree avoids
+/// them); a loop still out of time on the last rung is a miss.
+pub const TIMEOUT_LADDER: [u64; 4] = [10, 60, 300, 3000];
+
 #[derive(Clone, Debug)]
 pub struct Options {
     /// DiskScissors executable, interpreted inside WSL when `use_wsl` is set.
     pub executable: PathBuf,
-    /// Time per loop for each round; a loop without a disk may keep DiskScissors searching.
+    /// Time per loop for each round (default [`TIMEOUT_LADDER`]); a loop without a disk may
+    /// keep DiskScissors searching.
     pub timeouts: Vec<std::time::Duration>,
     /// Run through WSL, with paths converted. As for TetGen: the default on Windows unless
     /// the executable has an `.exe` extension.
@@ -46,7 +52,7 @@ impl Default for Options {
         let use_wsl = cfg!(windows) && executable.extension().is_none_or(|ext| ext != "exe");
         Self {
             executable,
-            timeouts: [10, 60, 300].map(std::time::Duration::from_secs).to_vec(),
+            timeouts: TIMEOUT_LADDER.map(std::time::Duration::from_secs).to_vec(),
             use_wsl,
             jobs: std::env::var("DISKSCISSORS_JOBS")
                 .ok()
