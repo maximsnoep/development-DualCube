@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 pub(super) enum Update {
     /// A new contraction, with its stages: starts a new extraction.
-    Deflated(SkeletonState, ContractionStages),
+    Contracted(SkeletonState, ContractionStages),
     State(SkeletonState),
     Progress(Progress),
 }
@@ -18,7 +18,7 @@ impl Update {
     pub(super) fn apply(self, resource: &mut SkeletonResource) {
         match self {
             // A new extraction invalidates the previous initialization's downstream results.
-            Self::Deflated(state, stages) => {
+            Self::Contracted(state, stages) => {
                 *resource = SkeletonResource {
                     contraction_stages: Some(stages),
                     state: Some(state),
@@ -40,11 +40,11 @@ impl Update {
 /// The view after stopping at `stop`, with `reached` the last stage that has its result.
 fn view(stop: Stage, reached: Stage, refined: bool) -> ModelViewKind {
     match reached.min(stop) {
-        Stage::Deflation => ModelViewKind::Deflated,
-        Stage::Extraction | Stage::Certification if stop == Stage::Extraction && !refined => {
+        Stage::Contraction => ModelViewKind::Contracted,
+        Stage::Surgery | Stage::Certification if stop == Stage::Surgery && !refined => {
             ModelViewKind::Raw
         }
-        Stage::Extraction | Stage::Certification => ModelViewKind::Skeleton,
+        Stage::Surgery | Stage::Certification => ModelViewKind::Skeleton,
         Stage::Labeling => ModelViewKind::Labeled,
         _ => ModelViewKind::Cubes,
     }
@@ -52,7 +52,7 @@ fn view(stop: Stage, reached: Stage, refined: bool) -> ModelViewKind {
 
 impl Job {
     pub fn extract_skeleton(mesh: Arc<mehsh::prelude::Mesh<INPUT>>, options: Options) -> Self {
-        Self::extract_skeleton_until(mesh, options, Stage::LoopDrawing)
+        Self::extract_skeleton_until(mesh, options, Stage::Completion)
     }
 
     pub fn extract_skeleton_until(
@@ -79,7 +79,7 @@ impl Job {
                         .into_iter()
                         .take_while(|&s| progress.done(s))
                         .last()
-                        .unwrap_or(Stage::Deflation);
+                        .unwrap_or(Stage::Contraction);
                     let view = view(stop, reached, options.refine_embedding);
                     Some(JobResult::SkeletonReady {
                         state,
@@ -130,17 +130,17 @@ fn extract_until_with_updates(
     publish: &impl Fn(Update),
 ) -> dualcube::skeleton::SkeletonResult<SkeletonState> {
     options.surgery.validate()?;
-    let (contracted, stages) = skeletonize::deflate::run_with_stages(
+    let (contracted, stages) = skeletonize::contraction::run_with_stages(
         mesh,
         options.max_iterations,
         options.contraction_step,
     )?;
-    publish(Update::Deflated(
-        SkeletonState::Deflated(contracted.clone()),
+    publish(Update::Contracted(
+        SkeletonState::Contracted(contracted.clone()),
         Arc::new(stages),
     ));
-    if stop == Stage::Deflation {
-        return Ok(SkeletonState::Deflated(contracted));
+    if stop == Stage::Contraction {
+        return Ok(SkeletonState::Contracted(contracted));
     }
     let refine_embedding = options.refine_embedding;
     options.refine_embedding = false;

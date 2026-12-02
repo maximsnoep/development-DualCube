@@ -50,7 +50,7 @@ enum ViewGroup {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelViewKind {
     Input,
-    Deflated,
+    Contracted,
     Raw,
     Skeleton,
     Patches,
@@ -74,7 +74,7 @@ pub enum ModelViewKind {
 impl ModelViewKind {
     const ALL: [Self; 16] = [
         Self::Input,
-        Self::Deflated,
+        Self::Contracted,
         Self::Raw,
         Self::Skeleton,
         Self::Patches,
@@ -103,7 +103,7 @@ impl ModelViewKind {
     fn label(self) -> &'static str {
         match self {
             Self::Input => "Input",
-            Self::Deflated => "Deflated",
+            Self::Contracted => "Contracted",
             Self::Raw => "Raw",
             Self::Skeleton => "Skeleton",
             Self::Patches => "Patches",
@@ -126,7 +126,7 @@ impl ModelViewKind {
         use io::figure::Figure;
         match self {
             Self::Input => Figure::InputMesh,
-            Self::Deflated => Figure::Deflated,
+            Self::Contracted => Figure::Contracted,
             Self::Raw => Figure::RawSkeleton,
             Self::Skeleton => Figure::Skeleton,
             Self::Patches => Figure::Patches,
@@ -147,7 +147,7 @@ impl ModelViewKind {
     fn layers(self) -> &'static [&'static str] {
         match self {
             Self::Input => &["lambert", "wireframe"],
-            Self::Deflated => const { &[SkeletonLayer::Deflated.label()] },
+            Self::Contracted => const { &[SkeletonLayer::Contracted.label()] },
             Self::Raw => const { &[SkeletonLayer::Raw.label(), "wireframe"] },
             Self::Skeleton => const { &[SkeletonLayer::Skeleton.label(), "wireframe"] },
             Self::Patches => {
@@ -342,7 +342,7 @@ pub fn show(
                     | ModelViewKind::Raw
                     | ModelViewKind::Combined
                     | ModelViewKind::Patches => skeleton.extraction().is_some(),
-                    ModelViewKind::Deflated => skeleton.contracted_mesh().is_some(),
+                    ModelViewKind::Contracted => skeleton.contracted_mesh().is_some(),
                     ModelViewKind::Cubes => skeleton.progress.realized.is_some(),
                     ModelViewKind::Optimized
                     | ModelViewKind::OptimizedCombined
@@ -357,7 +357,7 @@ pub fn show(
                         .is_some_and(|a| a.tree_skeleton.is_some()),
                     ModelViewKind::Lifted => skeleton
                         .progress
-                        .drawing
+                        .completion
                         .as_ref()
                         .is_some_and(|d| !d.lifted.is_empty()),
                     _ => true,

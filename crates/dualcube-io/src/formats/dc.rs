@@ -1,9 +1,9 @@
 use crate::{Export, Import};
 use anyhow::{Context, bail};
 use dualcube::prelude::*;
-use dualcube::skeleton::skeletonize::{Extraction, deflate::CONTRACTION};
+use dualcube::skeleton::skeletonize::{Extraction, contraction::CONTRACTION};
 use dualcube::skeleton::{
-    DualLoops, LabeledSkeleton, RealizedSkeleton, draw_loops, label, pipeline,
+    DualLoops, LabeledSkeleton, RealizedSkeleton, completion, label, pipeline,
 };
 use serde::{Deserialize, Serialize};
 use slotmap::SlotMap;
@@ -70,10 +70,11 @@ struct DcFileV2Owned {
     source: Option<PathBuf>,
 }
 
-/// The extraction state: deflated only, or extracted.
+/// The extraction state: contracted only, or extracted (through surgery).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum SkeletonExtraction {
-    Deflated(Mesh<CONTRACTION>),
+    #[serde(alias = "Deflated")]
+    Contracted(Mesh<CONTRACTION>),
     Extracted(Extraction),
 }
 
@@ -85,7 +86,8 @@ pub struct SkeletonSave {
     pub labeled: Option<LabeledSkeleton>,
     pub realized: Option<RealizedSkeleton>,
     pub optimized: Option<RealizedSkeleton>,
-    pub drawing: Option<draw_loops::Attempt>,
+    #[serde(alias = "drawing")]
+    pub completion: Option<completion::Attempt>,
     pub loops: Option<DualLoops>,
     pub failure: Option<(pipeline::Stage, String)>,
 }

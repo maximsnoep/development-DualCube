@@ -299,8 +299,8 @@ Commands:
       typed error (or panic), seconds per stage, and stage statistics.
       --input: a mesh, a folder of meshes (.obj/.stl), or a .txt set of mesh paths relative to it
       (e.g. testsets/validation.txt). Repeatable.
-      --stop-after: deflation, extraction, certification, labeling, placement, optimization,
-      drawing, or reconstruction (default).
+      --stop-after: contraction, surgery, certification, labeling, placement, optimization,
+      completion, or primalization (default).
       --report: CSV file, rewritten after every mesh.
       --save: for every full run, write <stem>.dc (loadable in the GUI), and <stem>.flag, one
       label (0..5: +X, -X, +Y, -Y, +Z, -Z) per triangle of <stem>.obj, the refined surface.
@@ -320,7 +320,7 @@ Examples:
   cli score --input evolved.dc --csv scores.csv
   cli reconstruct --input loops.loops --output result.dc --unit
   cli export --input result.dc --format obj --output result.obj
-  cli stages --input testsets/validation.txt --stop-after drawing --report target/stages.csv
+  cli stages --input testsets/validation.txt --stop-after completion --report target/stages.csv
 "
     );
 }

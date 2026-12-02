@@ -1,10 +1,10 @@
 """Per-mesh outcome of a run directory (argument, default: current directory): writes overview.csv, prints counts per folder."""
 import csv, os, re, collections, sys
 R = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.getcwd()
-STAGES = ["deflation", "extraction", "certification", "labeling", "placement", "optimization", "drawing", "reconstruction"]
-MODULE = {"skeletonize": "extraction", "certify": "certification", "label": "labeling",
-          "place_cubes": "placement", "optimize": "optimization", "draw_loops": "drawing",
-          "reconstruct": "reconstruction"}
+STAGES = ["contraction", "surgery", "certification", "labeling", "placement", "optimization", "completion", "primalization"]
+MODULE = {"skeletonize": "surgery", "certify": "certification", "label": "labeling",
+          "place_cubes": "placement", "optimize": "optimization", "completion": "completion",
+          "reconstruct": "primalization"}
 def stage_in_log(name):
     """Running stage of a killed run: the CLI's last "Stage X started" line, else the last log line."""
     try:
@@ -12,12 +12,12 @@ def stage_in_log(name):
         if m: return m[1]
     except OSError: pass
     try: lines = open(f"{R}/logs/{name}.err", errors="replace").read().splitlines()
-    except OSError: return "extraction"
+    except OSError: return "surgery"
     for line in reversed(lines):
         line = re.sub(r"\x1b\[[0-9;]*m", "", line)
         m = re.search(r"skeleton::(\w+)", line)
         if m: return MODULE.get(m[1], m[1])
-    return "extraction"
+    return "surgery"
 def steiner_in_log(name):
     try: m = re.search(r"TetGen added (\d+)", open(f"{R}/logs/{name}.tetgen").read())
     except OSError: return ""
@@ -33,7 +33,7 @@ for line in open(f"{R}/done.txt"):
         rows = list(csv.DictReader(open(path)))
         row = rows[0] if rows else None
     if row and row["status"] == "ok":
-        reached, outcome, err = "reconstruction", "complete", ""
+        reached, outcome, err = "primalization", "complete", ""
     elif row:
         failed = row["status"].removeprefix("failed at ")
         reached = STAGES[STAGES.index(failed) - 1] if STAGES.index(failed) else "-"

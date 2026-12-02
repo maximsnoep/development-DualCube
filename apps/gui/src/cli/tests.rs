@@ -22,7 +22,7 @@ fn startup_defaults_and_options() {
     ])
     .unwrap();
     assert_eq!(launch.path.unwrap(), PathBuf::from("models/a model.obj"));
-    assert_eq!(launch.stop, Some(Stage::LoopDrawing));
+    assert_eq!(launch.stop, Some(Stage::Completion));
     assert!(!launch.options.refine_embedding);
     assert!(!launch.options.smooth_boundaries);
     assert_eq!(launch.view, Some(ModelViewKind::Combined));
@@ -40,7 +40,7 @@ fn startup_defaults_and_options() {
         "--contraction-step=2",
     ])
     .unwrap();
-    assert_eq!(launch.stop, Some(Stage::LoopDrawing));
+    assert_eq!(launch.stop, Some(Stage::Completion));
     assert_eq!(launch.options.max_iterations, 7);
     assert_eq!(launch.options.contraction_step, 2.);
     assert_eq!(launch.options.surgery.shape_weight, 2.);
@@ -53,9 +53,9 @@ fn startup_defaults_and_options() {
 fn stage_controls_and_invalid_combinations() {
     for (name, stage) in [
         ("input", None),
-        ("deflation", Some(Stage::Deflation)),
-        ("surgery", Some(Stage::Extraction)),
-        ("refinement", Some(Stage::Extraction)),
+        ("contraction", Some(Stage::Contraction)),
+        ("surgery", Some(Stage::Surgery)),
+        ("refinement", Some(Stage::Surgery)),
         ("labeling", Some(Stage::Labeling)),
         ("placement", Some(Stage::CubePlacement)),
         ("optimization", Some(Stage::Optimization)),
@@ -74,7 +74,11 @@ fn stage_controls_and_invalid_combinations() {
         vec!["--load", "--auto-start=skeleton"],
         vec!["--load=a.obj", "--stop-after=unknown"],
         vec!["--load=a.obj", "--stop-after=surgery", "--view=labeled"],
-        vec!["--load=a.obj", "--stop-after=deflation", "--view=combined"],
+        vec![
+            "--load=a.obj",
+            "--stop-after=contraction",
+            "--view=combined",
+        ],
         vec![
             "--load=a.obj",
             "--stop-after=surgery",
@@ -139,16 +143,16 @@ fn startup_jobs_load_extract_select_view_and_report_failure() {
     let path =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../crates/mehsh/assets/tetrahedron.obj");
     for (stage, refine) in [
-        (Stage::Deflation, false),
-        (Stage::Extraction, false),
-        (Stage::Extraction, true),
+        (Stage::Contraction, false),
+        (Stage::Surgery, false),
+        (Stage::Surgery, true),
         (Stage::Labeling, false),
         (Stage::CubePlacement, false),
     ] {
         let (app, exit) = run_startup(Launch {
             path: Some(path.clone()),
             stop: Some(stage),
-            view: (stage != Stage::Deflation).then_some(ModelViewKind::Combined),
+            view: (stage != Stage::Contraction).then_some(ModelViewKind::Combined),
             options: Options {
                 refine_embedding: refine,
                 ..default()
@@ -161,7 +165,7 @@ fn startup_jobs_load_extract_select_view_and_report_failure() {
         assert!(state.contracted_mesh().is_some());
         assert_eq!(state.progress.labeled.is_some(), stage >= Stage::Labeling);
         assert!(state.initialization_failure.is_none());
-        assert_eq!(state.extraction().is_some(), stage != Stage::Deflation);
+        assert_eq!(state.extraction().is_some(), stage != Stage::Contraction);
         assert!(
             app.world()
                 .resource::<SolutionResource>()
@@ -171,8 +175,8 @@ fn startup_jobs_load_extract_select_view_and_report_failure() {
         );
         let settings =
             &app.world().resource::<RenderObjectSettingStore>().objects[&Objects::InputMesh];
-        let layer = if stage == Stage::Deflation {
-            "deflated"
+        let layer = if stage == Stage::Contraction {
+            "contracted"
         } else if stage >= Stage::Labeling {
             "labeled skeleton"
         } else {
@@ -180,7 +184,7 @@ fn startup_jobs_load_extract_select_view_and_report_failure() {
         };
         assert!(settings.settings[layer].visible);
         assert!(!settings.settings["lambert"].visible);
-        if stage != Stage::Deflation {
+        if stage != Stage::Contraction {
             assert!(settings.settings["translucent patches"].visible);
             assert!(!settings.settings["patch boundaries"].visible);
         }
@@ -198,9 +202,9 @@ fn startup_jobs_load_extract_select_view_and_report_failure() {
 fn automatic_initialization_requests_the_full_pipeline_with_optional_refinement() {
     for action in ["--auto-start=skeleton", "--quit-after=skeleton"] {
         let launch = parse(&["--load=a.obj", action]).unwrap();
-        assert_eq!(launch.stop, Some(Stage::LoopDrawing));
+        assert_eq!(launch.stop, Some(Stage::Completion));
         let launch = parse(&["--load=a.obj", action, "--refinement"]).unwrap();
-        assert_eq!(launch.stop, Some(Stage::LoopDrawing));
+        assert_eq!(launch.stop, Some(Stage::Completion));
         assert!(launch.options.refine_embedding);
     }
 }

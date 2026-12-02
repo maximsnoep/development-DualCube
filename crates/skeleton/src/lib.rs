@@ -1,7 +1,7 @@
 //! Skeleton-based initialization of a dual loop structure.
 
 pub mod certify;
-pub mod draw_loops;
+pub mod completion;
 pub mod geometry;
 pub mod label;
 pub mod model;

@@ -205,7 +205,7 @@ pub type ContractionStages = Arc<Vec<Vec<Vector3D>>>;
 pub struct SkeletonResource {
     /// The stages of the contraction of the current extraction.
     pub contraction_stages: Option<ContractionStages>,
-    /// Contraction stage shown in the deflated layer; `None` shows the result.
+    /// Contraction stage shown in the contracted layer; `None` shows the result.
     pub contraction_stage: Option<usize>,
     pub state: Option<SkeletonState>,
     /// The stages after extraction.
@@ -213,7 +213,7 @@ pub struct SkeletonResource {
     pub initialization_failure: Option<dualcube::skeleton::pipeline::Failure>,
 }
 
-/// Deflated only, or extracted.
+/// Contracted only, or extracted.
 pub type SkeletonState = io::SkeletonExtraction;
 
 impl SkeletonResource {
@@ -225,7 +225,7 @@ impl SkeletonResource {
             labeled: self.progress.labeled.clone(),
             realized: self.progress.realized.clone(),
             optimized: self.progress.optimized.clone(),
-            drawing: self.progress.drawing.clone(),
+            completion: self.progress.completion.clone(),
             loops: self.progress.loops.clone(),
             failure: self
                 .initialization_failure
@@ -251,7 +251,7 @@ impl SkeletonResource {
                 labeled: save.labeled,
                 realized: save.realized,
                 optimized: save.optimized,
-                drawing: save.drawing,
+                completion: save.completion,
                 loops: save.loops,
             },
             initialization_failure: save.failure.map(|(stage, message)| {
@@ -281,9 +281,10 @@ impl SkeletonResource {
 
     pub fn contracted_mesh(
         &self,
-    ) -> Option<&mehsh::prelude::Mesh<dualcube::skeleton::skeletonize::deflate::CONTRACTION>> {
+    ) -> Option<&mehsh::prelude::Mesh<dualcube::skeleton::skeletonize::contraction::CONTRACTION>>
+    {
         match &self.state {
-            Some(SkeletonState::Deflated(mesh)) => Some(mesh),
+            Some(SkeletonState::Contracted(mesh)) => Some(mesh),
             Some(SkeletonState::Extracted(extraction)) => Some(&extraction.contracted_mesh),
             None => None,
         }

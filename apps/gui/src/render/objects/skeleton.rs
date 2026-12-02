@@ -28,7 +28,7 @@ pub enum SkeletonLayer {
     TranslucentOptimizedPatches,
     OptimizedBoundaries,
     OptimizedSkeleton,
-    Deflated,
+    Contracted,
     Cubes,
     CubeEdges,
     LiftedLoops,
@@ -47,7 +47,7 @@ impl SkeletonLayer {
         Self::TranslucentOptimizedPatches,
         Self::OptimizedBoundaries,
         Self::OptimizedSkeleton,
-        Self::Deflated,
+        Self::Contracted,
         Self::Cubes,
         Self::CubeEdges,
         Self::LiftedLoops,
@@ -66,7 +66,7 @@ impl SkeletonLayer {
             Self::TranslucentOptimizedPatches => "translucent optimized patches",
             Self::OptimizedBoundaries => "optimized patch boundaries",
             Self::OptimizedSkeleton => "optimized skeleton",
-            Self::Deflated => "deflated",
+            Self::Contracted => "contracted",
             Self::Cubes => "placed cubes",
             Self::CubeEdges => "cube edges",
             Self::LiftedLoops => "lifted loops",
@@ -145,7 +145,7 @@ fn build(
         .map(|(i, v)| (v, i))
         .collect();
     let position = |v| stage.map_or_else(|| contracted.position(v), |p| p[index[&v]]);
-    let mut deflated = MeshBuilder::new();
+    let mut contraction = MeshBuilder::new();
     for f in contracted.face_ids() {
         let points: Vec<_> = contracted.vertices(f).map(position).collect();
         let p = [points[0], points[1], points[2]];
@@ -153,12 +153,12 @@ fn build(
             .cross(&(p[2] - p[0]))
             .try_normalize(1e-20)
             .unwrap_or(Vector3D::z());
-        deflated.add_triangle(p, [normal; 3], colors::LIGHT_GRAY);
+        contraction.add_triangle(p, [normal; 3], colors::LIGHT_GRAY);
     }
-    deflated.normalize(scale, translation);
+    contraction.normalize(scale, translation);
     object.add(
-        SkeletonLayer::Deflated.label(),
-        RenderAsset::Mesh(deflated.build()),
+        SkeletonLayer::Contracted.label(),
+        RenderAsset::Mesh(contraction.build()),
     );
     let Some(extraction) = state.extraction() else {
         return object;
@@ -245,7 +245,7 @@ fn build(
     }
     if let Some(drawing) = state
         .progress
-        .drawing
+        .completion
         .as_ref()
         .filter(|d| !d.lifted.is_empty())
     {

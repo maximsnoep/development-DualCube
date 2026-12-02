@@ -31,8 +31,8 @@ pub type Rgb = [f32; 3];
 pub enum Figure {
     /// The input mesh (shaded).
     InputMesh,
-    /// The contracted (deflated) mesh.
-    Deflated,
+    /// The contracted mesh.
+    Contracted,
     /// The skeleton before refinement.
     RawSkeleton,
     /// The skeleton as labeled (with its junction splits and repairs).
@@ -68,7 +68,7 @@ pub enum Figure {
 impl Figure {
     pub const ALL: [Self; 17] = [
         Self::InputMesh,
-        Self::Deflated,
+        Self::Contracted,
         Self::RawSkeleton,
         Self::Skeleton,
         Self::Patches,
@@ -91,7 +91,7 @@ impl Figure {
     pub const fn name(self) -> &'static str {
         match self {
             Self::InputMesh => "input mesh",
-            Self::Deflated => "deflated mesh",
+            Self::Contracted => "contracted mesh",
             Self::RawSkeleton => "raw skeleton",
             Self::Skeleton => "skeleton",
             Self::Patches => "skeleton patches",
@@ -115,7 +115,7 @@ impl Figure {
     pub const fn slug(self) -> &'static str {
         match self {
             Self::InputMesh => "mesh",
-            Self::Deflated => "deflated",
+            Self::Contracted => "contracted",
             Self::RawSkeleton => "raw",
             Self::Skeleton => "skeleton",
             Self::Patches => "patches",
@@ -275,7 +275,7 @@ pub fn figure_svg(
     };
     let items = match figure {
         Figure::InputMesh => input_mesh(&model),
-        Figure::Deflated => skeleton::deflated(&model)?,
+        Figure::Contracted => skeleton::contracted(&model)?,
         Figure::RawSkeleton => skeleton::graph(&model, skeleton::Graph::Raw)?,
         Figure::Skeleton => skeleton::graph(&model, skeleton::Graph::Current)?,
         Figure::Patches => skeleton::patches(&model, false)?,
@@ -644,7 +644,7 @@ static NO_SKELETON: SkeletonSave = SkeletonSave {
     labeled: None,
     realized: None,
     optimized: None,
-    drawing: None,
+    completion: None,
     loops: None,
     failure: None,
 };
@@ -1161,7 +1161,7 @@ fn loop_structure(model: &Model<'_>) -> Option<Vec<Item>> {
 
 // The lifted patch boundaries of the drawing, as the loop structure.
 fn lifted_loops(model: &Model<'_>) -> Option<Vec<Item>> {
-    let drawing = model.skeleton.drawing.as_ref()?;
+    let drawing = model.skeleton.completion.as_ref()?;
     let mut solution = Solution::new(model.solution.mesh_ref.clone());
     solution.loops = drawing.lifted.clone();
     loop_bands(model, &solution)

@@ -12,7 +12,7 @@ fn every_view_preset_has_a_figure() {
     let mesh = io::import_mesh(&path).unwrap().0;
     let extraction = skeletonize::extract(&mesh, Options::default()).unwrap();
     let mut progress = Progress::from_skeleton(extraction.skeleton.clone());
-    progress.run_through(&mesh, Stage::LoopDrawing).unwrap();
+    progress.run_through(&mesh, Stage::Completion).unwrap();
 
     let mut solution = Solution::new(Arc::new(mesh));
     solution.replace_loops(progress.loops.clone().unwrap());
@@ -28,7 +28,7 @@ fn every_view_preset_has_a_figure() {
         labeled: progress.labeled,
         realized: progress.realized,
         optimized: progress.optimized,
-        drawing: progress.drawing,
+        completion: progress.completion,
         loops: progress.loops,
         failure: None,
     };

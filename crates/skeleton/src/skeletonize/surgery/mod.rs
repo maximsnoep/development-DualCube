@@ -28,7 +28,7 @@ mod tetrahedralize;
 
 pub(crate) use output::simplify;
 
-use super::deflate::CONTRACTION;
+use super::contraction::CONTRACTION;
 use crate::surface::canonical;
 use crate::{BoundaryCrossing, BoundaryCrossingID, BoundarySurface, Skeleton};
 use dualcube_types::prelude::*;
@@ -85,7 +85,7 @@ impl std::fmt::Display for SurgeryFailure {
 
 impl std::error::Error for SurgeryFailure {}
 
-/// Reduce the deflated mesh to a skeleton whose patches lie on the original surface.
+/// Reduce the contracted mesh to a skeleton whose patches lie on the original surface.
 pub fn run(
     contracted: &Mesh<CONTRACTION>,
     original: &Mesh<INPUT>,
@@ -104,14 +104,14 @@ pub fn run(
                 || converted.face(e) != contracted.face(e)
         })
     {
-        return Err("Deflation must preserve mesh topology and vertex IDs".into());
+        return Err("Contraction must preserve mesh topology and vertex IDs".into());
     }
     if contracted
         .vert_ids()
         .iter()
         .any(|&v| !contracted.position(v).iter().all(|x| x.is_finite()))
     {
-        return Err("Deflated positions must be finite".into());
+        return Err("Contracted positions must be finite".into());
     }
     // Genus 1: integer homology is taken as exact, as in `certify::run`.
     let options = Options {

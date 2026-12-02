@@ -263,7 +263,9 @@ fn combinatorial_flips_update_the_fingerprint_and_undo() {
     let mut undos = vec![];
     let mut seed = 12345_u64;
     for _ in 0..200 {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         let e = (seed >> 33) as usize % arcs.len();
         if let Some(undo) = rotation.flip(e) {
             undos.push(undo);
@@ -283,7 +285,11 @@ fn combinatorial_flips_update_the_fingerprint_and_undo() {
 
 fn class([a, b]: [i64; 2]) -> Class {
     let unit = |i, n: i64| {
-        let step = if n < 0 { -&Class::unit(i) } else { Class::unit(i) };
+        let step = if n < 0 {
+            -&Class::unit(i)
+        } else {
+            Class::unit(i)
+        };
         (0..n.abs()).fold(Class::default(), |sum, _| &sum + &step)
     };
     &unit(0, a) + &unit(1, b)
@@ -320,7 +326,10 @@ fn two_spanning_one_holed_tori_never_free_a_junction() {
     let mut rotation = thetas(&[([1, 0], [0, 1], true), ([-1, 0], [0, 1], true)]);
     // Two thetas have 80^2 rotation systems; more states means the classes keep changing.
     let stuck = rotation.search(100_000).unwrap_err();
-    assert!(matches!(stuck, super::flip::Stuck::Budget { .. }), "{stuck}");
+    assert!(
+        matches!(stuck, super::flip::Stuck::Budget { .. }),
+        "{stuck}"
+    );
 }
 
 #[test]
@@ -370,7 +379,7 @@ fn self_loops_and_parallel_edges_are_subdivided() {
 fn torus_surgery_keeps_one_loop_beyond_a_tree() {
     let mesh = torus();
     let contracted =
-        super::super::deflate::run(&mesh, 50, super::super::deflate::DEFAULT_STEP).unwrap();
+        super::super::contraction::run(&mesh, 50, super::super::contraction::DEFAULT_STEP).unwrap();
     let mut surgery = Surgery::new(&contracted, &mesh, 1, Options::default()).unwrap();
     surgery.run().unwrap();
     assert_consistent(&surgery);
@@ -531,7 +540,7 @@ fn every_self_arc_has_a_simple_loop_through_it() {
 fn self_arc_loops_carry_the_arc_class_on_a_torus() {
     let mesh = torus();
     let contracted =
-        super::super::deflate::run(&mesh, 50, super::super::deflate::DEFAULT_STEP).unwrap();
+        super::super::contraction::run(&mesh, 50, super::super::contraction::DEFAULT_STEP).unwrap();
     check_self_arc_loops(&contracted, &mesh, 1);
 }
 
@@ -573,7 +582,7 @@ fn certified_torus_surgery<'a>(
 fn certified_steps_with_disks_match_homology_alone() {
     let mesh = torus();
     let contracted =
-        super::super::deflate::run(&mesh, 50, super::super::deflate::DEFAULT_STEP).unwrap();
+        super::super::contraction::run(&mesh, 50, super::super::contraction::DEFAULT_STEP).unwrap();
     let mut plain = Surgery::new(&contracted, &mesh, 1, Options::default()).unwrap();
     plain.run().unwrap();
     let mut surgery = certified_torus_surgery(&mesh, &contracted, true);
@@ -593,7 +602,7 @@ fn certified_steps_with_disks_match_homology_alone() {
 fn certified_steps_without_disks_stop_surgery() {
     let mesh = torus();
     let contracted =
-        super::super::deflate::run(&mesh, 50, super::super::deflate::DEFAULT_STEP).unwrap();
+        super::super::contraction::run(&mesh, 50, super::super::contraction::DEFAULT_STEP).unwrap();
     let mut surgery = certified_torus_surgery(&mesh, &contracted, false);
     let error = surgery.run().unwrap_err();
     assert!(error.reason.contains("stuck"), "{}", error.reason);
@@ -607,7 +616,7 @@ fn certified_steps_without_disks_stop_surgery() {
 fn diskscissors_certifies_each_torus_step() {
     let mesh = torus();
     let contracted =
-        super::super::deflate::run(&mesh, 50, super::super::deflate::DEFAULT_STEP).unwrap();
+        super::super::contraction::run(&mesh, 50, super::super::contraction::DEFAULT_STEP).unwrap();
     let options = Options {
         certify_each_step: true,
         ..Options::default()

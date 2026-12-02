@@ -172,7 +172,7 @@ fn stages_reports_a_full_run_of_the_test_model() {
     assert_eq!(column("status"), "ok", "{text}");
     assert_eq!(column("genus"), "0");
     assert_eq!(column("loops_drawn"), column("loops_planned"));
-    assert!(!column("s_reconstruction").is_empty());
+    assert!(!column("s_primalization").is_empty());
 }
 
 #[test]
@@ -189,7 +189,7 @@ fn stages_saves_a_loadable_solution_and_its_labeling() {
     let stem = input.file_stem().unwrap().to_str().unwrap();
     let save = io::import_save(&dir.join(format!("{stem}.dc"))).unwrap();
     assert!(save.solution.layout.is_some());
-    assert!(save.skeleton.is_some_and(|s| s.drawing.is_some()));
+    assert!(save.skeleton.is_some_and(|s| s.completion.is_some()));
     assert_eq!(save.source.as_deref(), Some(input.as_path()));
     let obj = fs::read_to_string(dir.join(format!("{stem}.obj"))).unwrap();
     let triangles = obj.lines().filter(|l| l.starts_with("f ")).count();

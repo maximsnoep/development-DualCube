@@ -1,49 +1,54 @@
 //! Sequential initialization, retaining completed stages when a later one fails.
 
 use crate::{
-    DualLoops, LabeledSkeleton, RealizedSkeleton, Skeleton, certify, draw_loops, label, optimize,
+    DualLoops, LabeledSkeleton, RealizedSkeleton, Skeleton, certify, completion, label, optimize,
     place_cubes,
 };
 use dualcube_types::prelude::{INPUT, Mesh};
 
-/// The stages of initialization, in order. [`Progress`] runs certification through loop
-/// drawing; callers deflate and extract (`skeletonize`), and `dualcube` reconstructs.
+/// The stages of initialization, in order. [`Progress`] runs certification through completion;
+/// callers run contraction and surgery (`skeletonize`), and `dualcube` primalizes. Saves from
+/// before the renaming still read (the aliases).
 #[derive(
     Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
 )]
 pub enum Stage {
-    Deflation,
-    Extraction,
+    #[serde(alias = "Deflation")]
+    Contraction,
+    #[serde(alias = "Extraction")]
+    Surgery,
     Certification,
     Labeling,
     CubePlacement,
     Optimization,
-    LoopDrawing,
-    Reconstruction,
+    #[serde(alias = "LoopDrawing")]
+    Completion,
+    #[serde(alias = "Reconstruction")]
+    Primalization,
 }
 
 impl Stage {
     pub const ALL: [Self; 8] = [
-        Self::Deflation,
-        Self::Extraction,
+        Self::Contraction,
+        Self::Surgery,
         Self::Certification,
         Self::Labeling,
         Self::CubePlacement,
         Self::Optimization,
-        Self::LoopDrawing,
-        Self::Reconstruction,
+        Self::Completion,
+        Self::Primalization,
     ];
 
     pub fn name(self) -> &'static str {
         match self {
-            Self::Deflation => "deflation",
-            Self::Extraction => "extraction",
+            Self::Contraction => "contraction",
+            Self::Surgery => "surgery",
             Self::Certification => "certification",
             Self::Labeling => "labeling",
             Self::CubePlacement => "placement",
             Self::Optimization => "optimization",
-            Self::LoopDrawing => "drawing",
-            Self::Reconstruction => "reconstruction",
+            Self::Completion => "completion",
+            Self::Primalization => "primalization",
         }
     }
 
@@ -75,7 +80,7 @@ impl std::error::Error for Failure {
     }
 }
 
-/// The result of every completed stage, and any partial drawing. Updated only after each
+/// The result of every completed stage, and any partial completion. Updated only after each
 /// stage returns.
 #[derive(Clone, Debug, Default)]
 pub struct Progress {
@@ -85,8 +90,8 @@ pub struct Progress {
     pub labeled: Option<LabeledSkeleton>,
     pub realized: Option<RealizedSkeleton>,
     pub optimized: Option<RealizedSkeleton>,
-    /// Kept when drawing fails, without `loops`.
-    pub drawing: Option<draw_loops::Attempt>,
+    /// Kept when completion fails, without `loops`.
+    pub completion: Option<completion::Attempt>,
     pub loops: Option<DualLoops>,
 }
 
@@ -101,27 +106,27 @@ impl Progress {
     /// Whether `stage` has its result.
     pub fn done(&self, stage: Stage) -> bool {
         match stage {
-            Stage::Deflation | Stage::Extraction => self.skeleton.is_some(),
+            Stage::Contraction | Stage::Surgery => self.skeleton.is_some(),
             Stage::Certification => self.certificate.is_some(),
             Stage::Labeling => self.labeled.is_some(),
             Stage::CubePlacement => self.realized.is_some(),
             Stage::Optimization => self.optimized.is_some(),
-            Stage::LoopDrawing => self.loops.is_some(),
-            Stage::Reconstruction => false,
+            Stage::Completion => self.loops.is_some(),
+            Stage::Primalization => false,
         }
     }
 
-    /// The first stage without its result, up to loop drawing.
+    /// The first stage without its result, up to completion.
     pub fn next(&self) -> Option<Stage> {
         Stage::ALL
             .into_iter()
-            .take_while(|&s| s <= Stage::LoopDrawing)
+            .take_while(|&s| s <= Stage::Completion)
             .find(|&s| !self.done(s))
     }
 
     /// Drop the results of `stage` and of every later stage.
     pub fn invalidate_from(&mut self, stage: Stage) {
-        if stage <= Stage::Extraction {
+        if stage <= Stage::Surgery {
             self.skeleton = None;
         }
         if stage <= Stage::Certification {
@@ -137,13 +142,13 @@ impl Progress {
         if stage <= Stage::Optimization {
             self.optimized = None;
         }
-        if stage <= Stage::LoopDrawing {
-            self.drawing = None;
+        if stage <= Stage::Completion {
+            self.completion = None;
             self.loops = None;
         }
     }
 
-    /// Run the next stage; `None` when loops are drawn. A failure leaves earlier results.
+    /// Run the next stage; `None` when the loops are complete. A failure leaves earlier results.
     pub fn advance(&mut self, mesh: &Mesh<INPUT>) -> Result<Option<Stage>, Failure> {
         let Some(stage) = self.next() else {
             return Ok(None);
@@ -151,10 +156,10 @@ impl Progress {
         let fail = |error| Failure { stage, error };
         // Stages run in order, so every earlier result is present.
         match stage {
-            Stage::Deflation | Stage::Extraction => {
+            Stage::Contraction | Stage::Surgery => {
                 return Err(fail("Missing extracted skeleton".into()));
             }
-            Stage::Reconstruction => unreachable!("`next` stops at loop drawing"),
+            Stage::Primalization => unreachable!("`next` stops at completion"),
             Stage::Certification => {
                 let skeleton = self.skeleton.as_ref().unwrap();
                 self.certificate = Some(certify::run(mesh, skeleton).map_err(|e| fail(e.into()))?);
@@ -173,12 +178,12 @@ impl Progress {
                 let realized = self.realized.as_ref().unwrap();
                 self.optimized = Some(optimize::run(mesh, realized).map_err(fail)?);
             }
-            Stage::LoopDrawing => {
+            Stage::Completion => {
                 let optimized = self.optimized.as_ref().unwrap();
-                let attempt = draw_loops::attempt(mesh, optimized).map_err(fail)?;
+                let attempt = completion::attempt(mesh, optimized).map_err(fail)?;
                 let failure = attempt.failure.clone();
                 let loops = attempt.loops.clone();
-                self.drawing = Some(attempt);
+                self.completion = Some(attempt);
                 if let Some(error) = failure {
                     return Err(fail(error.into()));
                 }

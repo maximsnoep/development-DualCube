@@ -7,11 +7,11 @@ fn stop_stages_retain_only_computed_states() {
     let solution = io::import_solution(&path).unwrap();
     let mesh = &solution.mesh_ref;
     assert!(matches!(
-        extract_until(mesh, Options::default(), Stage::Deflation).unwrap(),
-        SkeletonState::Deflated(_)
+        extract_until(mesh, Options::default(), Stage::Contraction).unwrap(),
+        SkeletonState::Contracted(_)
     ));
     let SkeletonState::Extracted(raw) =
-        extract_until(mesh, Options::default(), Stage::Extraction).unwrap()
+        extract_until(mesh, Options::default(), Stage::Surgery).unwrap()
     else {
         panic!("Missing surgery result");
     };
@@ -24,7 +24,7 @@ fn stop_stages_retain_only_computed_states() {
             refine_embedding: true,
             ..Options::default()
         },
-        Stage::Extraction,
+        Stage::Surgery,
     )
     .unwrap() else {
         panic!("Missing refinement result");
@@ -40,12 +40,12 @@ fn stop_stages_retain_only_computed_states() {
 }
 
 #[test]
-fn deflation_publishes_its_stages_and_starts_a_new_extraction() {
+fn contraction_publishes_its_stages_and_starts_a_new_extraction() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../crates/mehsh/assets/tetrahedron.obj");
     let mesh = io::import_solution(&path).unwrap().mesh_ref;
     let updates = std::sync::Mutex::new(vec![]);
-    extract_until_with_updates(&mesh, Options::default(), Stage::Extraction, &|u| {
+    extract_until_with_updates(&mesh, Options::default(), Stage::Surgery, &|u| {
         updates.lock().unwrap().push(u);
     })
     .unwrap();

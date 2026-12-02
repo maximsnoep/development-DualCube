@@ -16,9 +16,9 @@ fn explicit_skeleton_curves_reconstruct_without_zero_length_edges() {
     .0;
     let mut run =
         skeleton::pipeline::Progress::from_skeleton(skeleton::skeletonize::run(&mesh).unwrap());
-    run.run_through(&mesh, skeleton::pipeline::Stage::LoopDrawing)
+    run.run_through(&mesh, skeleton::pipeline::Stage::Completion)
         .unwrap();
-    let drawing = run.drawing.unwrap();
+    let drawing = run.completion.unwrap();
     let mut solution = Solution::new(Arc::new(mesh));
     solution.replace_loops(drawing.loops);
     // The drawing's dual structure stays current for the installed curves.

@@ -2,7 +2,7 @@
 
 use dualcube::prelude::*;
 use dualcube::skeleton::pipeline::{Progress, Stage};
-use dualcube::skeleton::skeletonize::{self, deflate};
+use dualcube::skeleton::skeletonize::{self, contraction};
 use dualcube::skeleton::validate;
 use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -98,14 +98,14 @@ impl Row {
             ),
         ];
         const SECONDS: [&str; Stage::ALL.len()] = [
-            "s_deflation",
-            "s_extraction",
+            "s_contraction",
+            "s_surgery",
             "s_certification",
             "s_labeling",
             "s_placement",
             "s_optimization",
-            "s_drawing",
-            "s_reconstruction",
+            "s_completion",
+            "s_primalization",
         ];
         for (name, seconds) in SECONDS.into_iter().zip(self.seconds) {
             fields.push((name, seconds.map(|s| format!("{s:.3}")).unwrap_or_default()));
@@ -136,8 +136,8 @@ impl Row {
 
     fn record(&mut self, stage: Stage, progress: &Progress, solution: &Solution) {
         match stage {
-            Stage::Deflation | Stage::CubePlacement => {}
-            Stage::Extraction => {
+            Stage::Contraction | Stage::CubePlacement => {}
+            Stage::Surgery => {
                 if let Some(skeleton) = &progress.skeleton {
                     let mut degree = HashMap::new();
                     for edge in skeleton.edges.values() {
@@ -168,13 +168,13 @@ impl Row {
                     self.optimized_boundaries = Some(optimized.labeled.skeleton.edges.len());
                 }
             }
-            Stage::LoopDrawing => {
-                if let Some(drawing) = &progress.drawing {
+            Stage::Completion => {
+                if let Some(drawing) = &progress.completion {
                     self.loops_drawn = Some(drawing.loops.len());
                     self.loops_planned = Some(drawing.planned);
                 }
             }
-            Stage::Reconstruction => self.quality = solution.get_quality(),
+            Stage::Primalization => self.quality = solution.get_quality(),
         }
     }
 }
@@ -192,7 +192,7 @@ pub fn run_mesh(input: &Path, last: Stage, certify_each_step: bool, save: Option
             Solution::new(std::sync::Arc::new(mesh))
         }
         Err(error) => {
-            row.failure = Some((Stage::Deflation, format!("import: {error}")));
+            row.failure = Some((Stage::Contraction, format!("import: {error}")));
             return row;
         }
     };
@@ -232,10 +232,10 @@ pub fn run_mesh(input: &Path, last: Stage, certify_each_step: bool, save: Option
     }
     if let Some(folder) = save
         && row.failure.is_none()
-        && last == Stage::Reconstruction
+        && last == Stage::Primalization
         && let Err(error) = self::save(folder, input, &solution, extraction.flatten(), progress)
     {
-        row.failure = Some((Stage::Reconstruction, format!("save: {error}")));
+        row.failure = Some((Stage::Primalization, format!("save: {error}")));
     }
     row
 }
@@ -265,7 +265,7 @@ fn save(
         labeled: progress.labeled,
         realized: progress.realized,
         optimized: progress.optimized,
-        drawing: progress.drawing,
+        completion: progress.completion,
         loops: progress.loops,
         failure: None,
         // The solution itself: nothing evolved it (a copy would double the memory and the file).
@@ -297,7 +297,7 @@ fn write_obj(mesh: &Mesh<INPUT>, path: &Path) -> anyhow::Result<()> {
 fn step(
     stage: Stage,
     mesh: &Mesh<INPUT>,
-    contracted: &mut Option<Mesh<deflate::CONTRACTION>>,
+    contracted: &mut Option<Mesh<contraction::CONTRACTION>>,
     extraction: Option<&mut Option<skeletonize::Extraction>>,
     progress: &mut Progress,
     solution: &mut Solution,
@@ -306,15 +306,15 @@ fn step(
     let mut options = skeletonize::Options::default();
     options.surgery.certify_each_step = certify_each_step;
     match stage {
-        Stage::Deflation => {
+        Stage::Contraction => {
             *contracted = Some(
-                deflate::run(mesh, options.max_iterations, options.contraction_step)
+                contraction::run(mesh, options.max_iterations, options.contraction_step)
                     .map_err(|e| anyhow::anyhow!("{e}"))?,
             );
         }
-        Stage::Extraction => {
-            let deflated = contracted.take().expect("deflation runs first");
-            let extracted = skeletonize::extract_from_contracted(mesh, deflated, options)
+        Stage::Surgery => {
+            let contracted_mesh = contracted.take().expect("contraction runs first");
+            let extracted = skeletonize::extract_from_contracted(mesh, contracted_mesh, options)
                 .map_err(|e| anyhow::anyhow!("{e}"))?;
             *progress = Progress::from_skeleton(extracted.skeleton.clone());
             if let Some(kept) = extraction {
@@ -325,9 +325,9 @@ fn step(
                 progress.certificate = Some(Default::default());
             }
         }
-        Stage::Reconstruction => {
+        Stage::Primalization => {
             let drawing = progress
-                .drawing
+                .completion
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("no drawing to reconstruct"))?;
             solution.replace_loops(drawing.loops.clone());

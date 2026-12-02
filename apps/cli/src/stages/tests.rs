@@ -15,7 +15,7 @@ fn stages_parse_by_name_in_pipeline_order() {
         assert_eq!(parse_stage(stage.name()).unwrap(), stage);
         assert_eq!(stage as usize, i);
     }
-    assert!(Stage::Deflation < Stage::Reconstruction);
+    assert!(Stage::Contraction < Stage::Primalization);
     assert!(parse_stage("cubes").is_err());
 }
 
@@ -50,11 +50,11 @@ fn csv_fields_quote_separators_quotes_and_line_breaks() {
 fn unreadable_mesh_fails_at_the_first_stage_with_full_row() {
     let row = run_mesh(
         Path::new("does/not/exist.obj"),
-        Stage::Reconstruction,
+        Stage::Primalization,
         false,
         None,
     );
-    assert_eq!(row.status(), "failed at deflation");
+    assert_eq!(row.status(), "failed at contraction");
     assert!(row.seconds.iter().all(Option::is_none));
     assert_eq!(row.fields().len(), Row::default().fields().len());
 }
@@ -65,7 +65,7 @@ fn report_has_a_header_and_one_line_per_row() {
     let rows = [
         Row {
             input: "a.obj".into(),
-            failure: Some((Stage::LoopDrawing, "x, \"y\"".to_owned())),
+            failure: Some((Stage::Completion, "x, \"y\"".to_owned())),
             peak_mb: Some(42),
             ..Row::default()
         },
@@ -77,7 +77,7 @@ fn report_has_a_header_and_one_line_per_row() {
     let lines: Vec<_> = text.lines().collect();
     assert_eq!(lines.len(), 3);
     assert!(lines[0].starts_with("input,genus,faces,steiner,status,error,"));
-    assert!(lines[1].starts_with("a.obj,,0,0,failed at drawing,\"x, \"\"y\"\"\","));
+    assert!(lines[1].starts_with("a.obj,,0,0,failed at completion,\"x, \"\"y\"\"\","));
     assert!(lines[0].ends_with(",quality,peak_mb"));
     assert!(lines[1].ends_with(",42"));
     assert!(lines[2].contains(",ok,"));

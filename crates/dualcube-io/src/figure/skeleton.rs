@@ -76,9 +76,9 @@ fn palette(model: &Model<'_>) -> HashMap<SkeletonNodeID, Rgb> {
     region_colors(&stages)
 }
 
-pub(super) fn deflated(model: &Model<'_>) -> Option<Vec<Item>> {
+pub(super) fn contracted(model: &Model<'_>) -> Option<Vec<Item>> {
     let mesh = match model.skeleton.extraction.as_ref()? {
-        SkeletonExtraction::Deflated(mesh) => mesh,
+        SkeletonExtraction::Contracted(mesh) => mesh,
         SkeletonExtraction::Extracted(extraction) => &extraction.contracted_mesh,
     };
     // Inside the input mesh, seen through it; contraction folds the surface, so its faces are seen from both sides.

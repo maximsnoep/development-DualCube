@@ -26,7 +26,7 @@ fn main() {
     for run in 0..repetitions {
         let start = Instant::now();
         let attempt =
-            skeleton::draw_loops::attempt(&mesh, progress.optimized.as_ref().unwrap()).unwrap();
+            skeleton::completion::attempt(&mesh, progress.optimized.as_ref().unwrap()).unwrap();
         println!(
             "run={} elapsed={:.3}s loops={} failure={:?}",
             run + 1,

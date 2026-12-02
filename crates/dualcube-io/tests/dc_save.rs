@@ -22,7 +22,7 @@ fn v2_keeps_skeleton_stages_layout_and_source() {
     let mesh = blub();
     let extraction = skeletonize::extract(&mesh, Options::default()).unwrap();
     let mut progress = Progress::from_skeleton(extraction.skeleton.clone());
-    progress.run_through(&mesh, Stage::LoopDrawing).unwrap();
+    progress.run_through(&mesh, Stage::Completion).unwrap();
 
     let mut solution = Solution::new(Arc::new(mesh));
     solution.replace_loops(progress.loops.clone().unwrap());
@@ -37,9 +37,9 @@ fn v2_keeps_skeleton_stages_layout_and_source() {
         labeled: progress.labeled.clone(),
         realized: progress.realized.clone(),
         optimized: progress.optimized.clone(),
-        drawing: progress.drawing.clone(),
+        completion: progress.completion.clone(),
         loops: progress.loops.clone(),
-        failure: Some((Stage::LoopDrawing, "kept as text".to_owned())),
+        failure: Some((Stage::Completion, "kept as text".to_owned())),
     };
     let path = scratch("blub.dc");
     let source = Path::new("/models/blub001k.obj");
@@ -87,13 +87,13 @@ fn v2_keeps_skeleton_stages_layout_and_source() {
     assert_eq!(optimized.node_positions, original.node_positions);
     assert!(skeleton.realized.is_some() && skeleton.labeling.is_some());
     assert_eq!(
-        skeleton.drawing.unwrap().planned,
-        progress.drawing.unwrap().planned
+        skeleton.completion.unwrap().planned,
+        progress.completion.unwrap().planned
     );
     assert_eq!(skeleton.loops.unwrap().len(), progress.loops.unwrap().len());
     assert_eq!(
         skeleton.failure,
-        Some((Stage::LoopDrawing, "kept as text".to_owned()))
+        Some((Stage::Completion, "kept as text".to_owned()))
     );
 }
 
@@ -139,4 +139,62 @@ fn v1_files_still_load_without_skeleton() {
         read.solution.mesh_ref.nr_verts(),
         solution.mesh_ref.nr_verts()
     );
+}
+
+// A v2 skeleton save with the names from before the stages were renamed.
+#[derive(Serialize)]
+struct OldNames {
+    extraction: Option<OldExtraction>,
+    drawing: Option<dualcube::skeleton::completion::Attempt>,
+    failure: Option<(&'static str, String)>,
+}
+
+#[derive(Serialize)]
+enum OldExtraction {
+    Deflated(Mesh<dualcube::skeleton::skeletonize::contraction::CONTRACTION>),
+}
+
+#[derive(Serialize)]
+struct V2<'a> {
+    format: &'a str,
+    version: u32,
+    solution: SolutionPersistence,
+    skeleton: OldNames,
+}
+
+#[test]
+fn saves_with_the_old_stage_names_still_load() {
+    let mesh = blub();
+    let contracted = skeletonize::contraction::run(&mesh, 1, 4.).unwrap();
+    let file = V2 {
+        format: "dualcube.dc",
+        version: 2,
+        solution: Solution::new(Arc::new(mesh)).to_persistence(),
+        skeleton: OldNames {
+            extraction: Some(OldExtraction::Deflated(contracted)),
+            drawing: Some(dualcube::skeleton::completion::Attempt {
+                loops: Default::default(),
+                lifted: Default::default(),
+                dual: None,
+                planned: 3,
+                failure: None,
+            }),
+            failure: Some(("Extraction", "message".to_owned())),
+        },
+    };
+    let mut bytes = Vec::new();
+    file.serialize(&mut rmp_serde::Serializer::new(&mut bytes).with_struct_map())
+        .unwrap();
+    let mut contents = b"DC01".to_vec();
+    contents.extend(zstd::stream::encode_all(std::io::Cursor::new(&bytes), 3).unwrap());
+    let path = scratch("old_names.dc");
+    std::fs::write(&path, contents).unwrap();
+
+    let skeleton = io::import_save(&path).unwrap().skeleton.unwrap();
+    assert!(matches!(
+        skeleton.extraction,
+        Some(SkeletonExtraction::Contracted(_))
+    ));
+    assert_eq!(skeleton.completion.map(|c| c.planned), Some(3));
+    assert_eq!(skeleton.failure.map(|f| f.0), Some(Stage::Surgery));
 }

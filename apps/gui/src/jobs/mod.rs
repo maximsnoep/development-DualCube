@@ -245,12 +245,12 @@ pub(crate) fn poll_jobs(
             if let Some(loops) = progress
                 .loops
                 .as_ref()
-                .or_else(|| progress.drawing.as_ref().map(|a| &a.loops))
+                .or_else(|| progress.completion.as_ref().map(|a| &a.loops))
             {
                 initialized.replace_loops(loops.clone());
             }
             // The drawing's dual structure, read from its loop map; used while it is current.
-            if let Some(dual) = progress.drawing.as_ref().and_then(|a| a.dual.clone()) {
+            if let Some(dual) = progress.completion.as_ref().and_then(|a| a.dual.clone()) {
                 initialized.dual = Ok(dual);
             }
             solution_resource.current_solution = initialized;

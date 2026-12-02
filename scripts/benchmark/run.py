@@ -106,8 +106,8 @@ def last_stage(log):
     try:
         found = re.findall(r"Stage (\w+) started", log.read_text(errors="replace"))
     except OSError:
-        return "deflation"
-    return found[-1] if found else "deflation"
+        return "contraction"
+    return found[-1] if found else "contraction"
 
 
 def out_of_memory(pid):

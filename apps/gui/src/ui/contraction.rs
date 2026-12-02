@@ -1,5 +1,5 @@
 //! The contraction window: a slider over the stages of the mesh contraction (before the first
-//! iteration up to the result), shown in the deflated layer. Only shown while that layer is
+//! iteration up to the result), shown in the contracted layer. Only shown while that layer is
 //! visible.
 
 use super::theme::{TEXT_COLOR2, text, window_frame};
@@ -19,7 +19,7 @@ pub fn show(
     let visible = render_settings
         .objects
         .get(&Objects::InputMesh)
-        .and_then(|object| object.settings.get(SkeletonLayer::Deflated.label()))
+        .and_then(|object| object.settings.get(SkeletonLayer::Contracted.label()))
         .is_some_and(|setting| setting.visible);
     if !visible || skeleton.contracted_mesh().is_none() {
         return Ok(());
@@ -57,7 +57,7 @@ pub fn show(
             ui.add(egui::Slider::new(&mut stage, 0..=last).text(text("iteration")));
         });
 
-    // Only write on change, so the deflated layer is not rebuilt every frame.
+    // Only write on change, so the contracted layer is not rebuilt every frame.
     let chosen = (stage != last).then_some(stage);
     if skeleton.contraction_stage != chosen {
         skeleton.contraction_stage = chosen;

@@ -1,9 +1,9 @@
-//! Deflation, connectivity surgery, boundary smoothing, and embedding refinement.
+//! Contraction, connectivity surgery, boundary smoothing, and embedding refinement.
 //!
-//! `run` returns the final skeleton; `extract` also retains the deflated mesh
+//! `run` returns the final skeleton; `extract` also retains the contracted mesh
 //! and the skeleton before refinement. Each submodule can be called separately.
 
-pub mod deflate;
+pub mod contraction;
 pub mod refinement;
 pub mod smoothing;
 pub mod surgery;
@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug)]
 pub struct Options {
     pub max_iterations: usize,
-    /// Growth factor of the contraction weight per iteration (see [`deflate::DEFAULT_STEP`]).
+    /// Growth factor of the contraction weight per iteration (see [`contraction::DEFAULT_STEP`]).
     pub contraction_step: f64,
     pub refine_embedding: bool,
     /// Smooth the boundaries geometrically after surgery (see [`smoothing`]), for nicer pictures.
@@ -27,7 +27,7 @@ impl Default for Options {
     fn default() -> Self {
         Self {
             max_iterations: 50,
-            contraction_step: deflate::DEFAULT_STEP,
+            contraction_step: contraction::DEFAULT_STEP,
             refine_embedding: false,
             smooth_boundaries: false,
             surgery: surgery::Options::default(),
@@ -38,7 +38,7 @@ impl Default for Options {
 /// Extraction states, retained for inspection without running later stages.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Extraction {
-    pub contracted_mesh: Mesh<deflate::CONTRACTION>,
+    pub contracted_mesh: Mesh<contraction::CONTRACTION>,
     pub raw: Skeleton,
     pub skeleton: Skeleton,
     pub genus: usize,
@@ -51,7 +51,7 @@ pub fn run(mesh: &Mesh<INPUT>) -> SkeletonResult<Skeleton> {
 
 pub fn extract(mesh: &Mesh<INPUT>, options: Options) -> SkeletonResult<Extraction> {
     options.surgery.validate()?;
-    let contracted_mesh = deflate::run(mesh, options.max_iterations, options.contraction_step)?;
+    let contracted_mesh = contraction::run(mesh, options.max_iterations, options.contraction_step)?;
     extract_from_contracted(mesh, contracted_mesh, options)
 }
 
@@ -59,7 +59,7 @@ pub fn extract(mesh: &Mesh<INPUT>, options: Options) -> SkeletonResult<Extractio
 /// options apply.
 pub fn extract_from_contracted(
     mesh: &Mesh<INPUT>,
-    contracted_mesh: Mesh<deflate::CONTRACTION>,
+    contracted_mesh: Mesh<contraction::CONTRACTION>,
     options: Options,
 ) -> SkeletonResult<Extraction> {
     // Surgery checks the input and its result, whose cycle rank is the genus.

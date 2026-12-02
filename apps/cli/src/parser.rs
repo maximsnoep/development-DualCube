@@ -246,7 +246,7 @@ impl Args {
             }
             "stages" => {
                 let mut inputs = Vec::new();
-                let mut last = dualcube::skeleton::pipeline::Stage::Reconstruction;
+                let mut last = dualcube::skeleton::pipeline::Stage::Primalization;
                 let mut report = None;
                 let mut certify_each_step = false;
                 let mut save = None;

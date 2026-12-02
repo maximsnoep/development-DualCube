@@ -1,7 +1,7 @@
 use dualcube_types::prelude::*;
 use skeleton::{
     Skeleton,
-    skeletonize::{self, Options, deflate, refinement},
+    skeletonize::{self, Options, contraction, refinement},
 };
 
 fn tetrahedron() -> Mesh<INPUT> {
@@ -120,7 +120,7 @@ fn rejects_invalid_input_before_contraction() {
     let mut mesh = tetrahedron();
     let v = mesh.vert_ids()[0];
     mesh.set_position(v, Vector3D::new(f64::NAN, 0., 0.));
-    assert!(deflate::run(&mesh, 1, deflate::DEFAULT_STEP).is_err());
+    assert!(contraction::run(&mesh, 1, contraction::DEFAULT_STEP).is_err());
 }
 
 #[test]
@@ -134,9 +134,9 @@ fn torus_extraction_preserves_one_cycle() {
 }
 
 #[test]
-fn deflation_preserves_vertex_ids_and_surgery_rejects_other_topologies() {
+fn contraction_preserves_vertex_ids_and_surgery_rejects_other_topologies() {
     let mesh = tetrahedron();
-    let mut contracted = deflate::run(&mesh, 2, deflate::DEFAULT_STEP).unwrap();
+    let mut contracted = contraction::run(&mesh, 2, contraction::DEFAULT_STEP).unwrap();
     assert_eq!(
         mesh.vert_ids(),
         contracted
@@ -221,7 +221,8 @@ fn extraction_can_resume_from_a_contracted_mesh() {
         max_iterations: 3,
         ..Options::default()
     };
-    let contracted = deflate::run(&mesh, options.max_iterations, deflate::DEFAULT_STEP).unwrap();
+    let contracted =
+        contraction::run(&mesh, options.max_iterations, contraction::DEFAULT_STEP).unwrap();
     let resumed = skeletonize::extract_from_contracted(&mesh, contracted.clone(), options).unwrap();
     let fresh = skeletonize::extract(&mesh, options).unwrap();
     assert_eq!(resumed.skeleton.nodes.len(), fresh.skeleton.nodes.len());

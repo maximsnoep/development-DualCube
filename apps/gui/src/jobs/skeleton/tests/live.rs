@@ -71,7 +71,7 @@ fn renders_snapshots_while_worker_is_running_and_discards_preempted_updates() {
     let first = contracted.clone();
     let job = Job::with_updates("test extraction", move |updates| {
         updates
-            .send(Update::State(SkeletonState::Deflated(first.clone())))
+            .send(Update::State(SkeletonState::Contracted(first.clone())))
             .unwrap();
         gate.lock()
             .unwrap()
@@ -109,7 +109,7 @@ fn renders_snapshots_while_worker_is_running_and_discards_preempted_updates() {
     assert!(
         app.world().resource::<RenderObjectStore>().objects[&Objects::InputMesh]
             .features
-            .contains_key("deflated")
+            .contains_key("contracted")
     );
     release.send(()).unwrap();
     until(&mut app, |app| {
@@ -132,7 +132,7 @@ fn renders_snapshots_while_worker_is_running_and_discards_preempted_updates() {
     app.world_mut().write_message(
         Job::with_updates("replacement", move |updates| {
             updates
-                .send(Update::State(SkeletonState::Deflated(contracted.clone())))
+                .send(Update::State(SkeletonState::Contracted(contracted.clone())))
                 .unwrap();
             None
         })
@@ -171,7 +171,7 @@ fn complete_initialization_publishes_each_completed_stage() {
     let mut updates = receiver.try_iter();
     assert!(matches!(
         updates.next(),
-        Some(Update::Deflated(SkeletonState::Deflated(_), _))
+        Some(Update::Contracted(SkeletonState::Contracted(_), _))
     ));
     assert!(matches!(
         updates.next(),
@@ -182,7 +182,7 @@ fn complete_initialization_publishes_each_completed_stage() {
         Stage::Labeling,
         Stage::CubePlacement,
         Stage::Optimization,
-        Stage::LoopDrawing,
+        Stage::Completion,
     ];
     for (i, &stage) in stages.iter().enumerate() {
         let Some(Update::Progress(progress)) = updates.next() else {

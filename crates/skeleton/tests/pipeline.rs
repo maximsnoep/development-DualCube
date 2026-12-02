@@ -19,7 +19,7 @@ fn tetrahedron() -> Mesh<INPUT> {
 fn full_run_retains_placement_and_valid_optimized_loops() {
     let mesh = tetrahedron();
     let mut run = Progress::from_skeleton(skeleton::skeletonize::run(&mesh).unwrap());
-    run.run_through(&mesh, Stage::LoopDrawing).unwrap();
+    run.run_through(&mesh, Stage::Completion).unwrap();
     assert!(!run.skeleton.unwrap().nodes.is_empty());
     run.labeled.unwrap().validate(&mesh).unwrap();
     let (realized, optimized) = (run.realized.unwrap(), run.optimized.unwrap());
@@ -36,7 +36,7 @@ fn explicit_labeling_stop_succeeds_and_continuation_keeps_it() {
     let before = skeleton.surface.edge_order.clone();
     let mut progress = Progress::from_skeleton(skeleton);
     progress.rerun(&mesh, Stage::Labeling).unwrap();
-    progress.run_through(&mesh, Stage::LoopDrawing).unwrap();
+    progress.run_through(&mesh, Stage::Completion).unwrap();
     assert!(progress.loops.is_some());
     assert_eq!(
         progress.skeleton.as_ref().unwrap().surface.edge_order,
@@ -50,9 +50,9 @@ fn explicit_labeling_stop_succeeds_and_continuation_keeps_it() {
 fn replacing_labels_and_placing_again_discards_stale_downstream_state() {
     let mesh = tetrahedron();
     let mut progress = Progress::from_skeleton(skeleton::skeletonize::run(&mesh).unwrap());
-    progress.run_through(&mesh, Stage::LoopDrawing).unwrap();
+    progress.run_through(&mesh, Stage::Completion).unwrap();
     let before = progress.realized.clone().unwrap();
-    assert!(progress.drawing.is_some());
+    assert!(progress.completion.is_some());
     progress.optimized = Some(before.clone());
     progress.loops = Some(Default::default());
     for (_, label) in &mut progress.labeled.as_mut().unwrap().labels {
@@ -73,7 +73,7 @@ fn replacing_labels_and_placing_again_discards_stale_downstream_state() {
     );
     assert!(progress.optimized.is_none());
     assert!(progress.loops.is_none());
-    assert!(progress.drawing.is_none());
+    assert!(progress.completion.is_none());
     progress.labeled.as_mut().unwrap().labels.clear();
     assert_eq!(
         progress

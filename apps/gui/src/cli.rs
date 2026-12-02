@@ -17,14 +17,14 @@ Run from the repository root:
 
   --load <path>              Import a mesh or saved solution
   --auto-start skeleton      Run skeleton initialization after loading
-  --stop-after <stage>       Run through input, deflation, surgery, refinement, certification,
-                             labeling, placement, optimization, or drawing
-  --view <view>              input, deflated, raw, skeleton, patches, combined, tree, labeled,
+  --stop-after <stage>       Run through input, contraction, surgery, refinement, certification,
+                             labeling, placement, optimization, or completion
+  --view <view>              input, contracted, raw, skeleton, patches, combined, tree, labeled,
                              cubes, optimized, optimized-combined, optimized-skeleton, lifted
   --refinement               Enable embedding refinement (default off)
   --no-refinement            Skip embedding refinement
   --smooth-boundaries        Smooth the patch boundaries after surgery (default off)
-  --iterations <count>      Deflation iteration limit (default 50)
+  --iterations <count>      Contraction iteration limit (default 50)
   --contraction-step <f>    Growth of the contraction weight per iteration (default 4)
   --shape-weight <number>   Surgery shape weight (default 1)
   --sampling-weight <n>     Surgery sampling weight (default 0.1)
@@ -130,7 +130,7 @@ impl Launch {
                 "--view" => {
                     launch.view = Some(match value {
                         "input" => ModelViewKind::Input,
-                        "deflated" => ModelViewKind::Deflated,
+                        "contracted" => ModelViewKind::Contracted,
                         "raw" => ModelViewKind::Raw,
                         "skeleton" => ModelViewKind::Skeleton,
                         "tree" => ModelViewKind::Tree,
@@ -173,7 +173,7 @@ impl Launch {
         }
         launch.options.refine_embedding = refinement.unwrap_or(requests_refinement);
         if quit_skeleton {
-            quit_after = Some(Some((Stage::LoopDrawing, None)));
+            quit_after = Some(Some((Stage::Completion, None)));
         }
         if let (Some(stop), Some(quit)) = (stop, quit_after) {
             if stop != quit {
@@ -182,7 +182,7 @@ impl Launch {
         }
         let chosen = stop
             .or(quit_after)
-            .unwrap_or_else(|| auto_start.then_some((Stage::LoopDrawing, None)));
+            .unwrap_or_else(|| auto_start.then_some((Stage::Completion, None)));
         if let Some((_, Some(refine))) = chosen {
             launch.options.refine_embedding = refine;
         }
@@ -199,14 +199,14 @@ impl Launch {
         if let Some(view) = launch.view {
             let needs = match view {
                 ModelViewKind::Input => None,
-                ModelViewKind::Deflated => Some(Stage::Deflation),
+                ModelViewKind::Contracted => Some(Stage::Contraction),
                 ModelViewKind::Optimized
                 | ModelViewKind::OptimizedCombined
                 | ModelViewKind::OptimizedSkeleton => Some(Stage::Optimization),
-                ModelViewKind::Lifted => Some(Stage::LoopDrawing),
+                ModelViewKind::Lifted => Some(Stage::Completion),
                 ModelViewKind::Cubes => Some(Stage::CubePlacement),
                 ModelViewKind::Tree | ModelViewKind::Labeled => Some(Stage::Labeling),
-                _ => Some(Stage::Extraction),
+                _ => Some(Stage::Surgery),
             };
             let available = needs.is_none_or(|needs| launch.stop.is_some_and(|s| s >= needs));
             // A save may hold every skeleton stage.
@@ -258,11 +258,10 @@ impl Launch {
 fn parse_stage(value: &str) -> Result<Option<(Stage, Option<bool>)>, String> {
     match value {
         "input" => Ok(None),
-        "surgery" => Ok(Some((Stage::Extraction, Some(false)))),
-        "refinement" => Ok(Some((Stage::Extraction, Some(true)))),
-        "cubes" => Ok(Some((Stage::CubePlacement, None))),
+        "surgery" => Ok(Some((Stage::Surgery, Some(false)))),
+        "refinement" => Ok(Some((Stage::Surgery, Some(true)))),
         _ => Stage::parse(value)
-            .filter(|&s| s < Stage::Reconstruction)
+            .filter(|&s| s < Stage::Primalization)
             .map(|s| Some((s, None)))
             .ok_or_else(|| format!("Unknown stage: {value}")),
     }

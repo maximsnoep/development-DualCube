@@ -90,7 +90,7 @@ impl RealizedSkeleton {
     }
 
     /// The solids whose free faces the loop drawing's template is read from (see
-    /// `draw_loops::template`): the cubes of the nodes that are not leaves, and the edge
+    /// `completion::template`): the cubes of the nodes that are not leaves, and the edge
     /// cuboids, each stretched over the cube of a leaf end. Every free face holds one crossing
     /// of two template loops.
     pub fn template_solids(&self) -> Vec<TemplateSolid> {
