@@ -151,7 +151,7 @@ struct OldNames {
 
 #[derive(Serialize)]
 enum OldExtraction {
-    Deflated(Mesh<dualcube::skeleton::skeletonize::contraction::CONTRACTION>),
+    Deflated(Mesh<skeletonize::contraction::CONTRACTION>),
 }
 
 #[derive(Serialize)]

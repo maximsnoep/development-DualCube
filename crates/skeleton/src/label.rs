@@ -1,4 +1,4 @@
-//! Angle-based tree labeling, then surface-preserving cycle repair.
+//! Labeling: junction splits, an optimal labeling of a spanning tree, then cycle closing.
 
 pub(crate) mod constraints;
 mod junction;
@@ -228,8 +228,7 @@ pub fn attempt(mesh: &Mesh<INPUT>, skeleton: &Skeleton) -> SkeletonResult<Attemp
 }
 
 /// The label costs of a boundary's loop, from its first patch to its second: [`label_costs`] of
-/// its plane normal ([`boundary_normal`]). (DualCube's alignment of the loop's moves points the
-/// same way, but its loops spiral more: 56 against 47 loops of more than 1.6 turns on 25 models.)
+/// its plane normal ([`boundary_normal`]).
 pub(crate) fn loop_costs(
     mesh: &Mesh<INPUT>,
     skeleton: &Skeleton,

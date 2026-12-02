@@ -243,10 +243,7 @@ fn search_reports_an_exhausted_budget() {
     // Depth one is always tried; on the tetrahedron one flip may already succeed.
     match surgery.search() {
         Ok(sequence) => assert_eq!(sequence.len(), 1),
-        Err(stuck) => assert!(
-            matches!(stuck, super::flip::Stuck::Budget { .. }),
-            "{stuck}"
-        ),
+        Err(stuck) => assert!(matches!(stuck, flip::Stuck::Budget { .. }), "{stuck}"),
     }
 }
 
@@ -298,7 +295,7 @@ fn class([a, b]: [i64; 2]) -> Class {
 /// Theta graphs, each with arcs of classes x, y and -x-y from one junction to another.
 /// With the same counterclockwise order at both junctions a theta has one face, so it
 /// thickens to a one-holed torus; otherwise to a pair of pants.
-fn thetas(parts: &[([i64; 2], [i64; 2], bool)]) -> super::flip::Rotation {
+fn thetas(parts: &[([i64; 2], [i64; 2], bool)]) -> flip::Rotation {
     let (mut spokes, mut ends, mut classes) = (vec![], vec![], vec![]);
     for (k, &(x, y, torus)) in parts.iter().enumerate() {
         let (a, j) = (3 * k, 2 * k);
@@ -313,7 +310,7 @@ fn thetas(parts: &[([i64; 2], [i64; 2], bool)]) -> super::flip::Rotation {
         let z = -&(&x + &y);
         classes.extend([x, y, z]);
     }
-    super::flip::Rotation::new(spokes, ends, classes)
+    flip::Rotation::new(spokes, ends, classes)
 }
 
 /// Fewest junctions no flips can free, in genus 2: one annulus patch around a separating curve,
@@ -326,10 +323,7 @@ fn two_spanning_one_holed_tori_never_free_a_junction() {
     let mut rotation = thetas(&[([1, 0], [0, 1], true), ([-1, 0], [0, 1], true)]);
     // Two thetas have 80^2 rotation systems; more states means the classes keep changing.
     let stuck = rotation.search(100_000).unwrap_err();
-    assert!(
-        matches!(stuck, super::flip::Stuck::Budget { .. }),
-        "{stuck}"
-    );
+    assert!(matches!(stuck, flip::Stuck::Budget { .. }), "{stuck}");
 }
 
 #[test]

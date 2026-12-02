@@ -1,8 +1,5 @@
-//! Where loops cross input edges, by occurrence, for loops that include explicit curves.
-//!
-//! A curve may cross an edge, and visit a triangle, several times. Every visit of a triangle runs
-//! between two crossings on its sides, so for the gap graph it is a chord between them, exactly
-//! like a legacy loop's single visit.
+//! Where loops cross input edges, by occurrence, for loops that include explicit curves. Every
+//! visit of a triangle is a chord between two crossings on its sides.
 
 use super::*;
 

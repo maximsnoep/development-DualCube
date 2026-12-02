@@ -1,7 +1,6 @@
-//! A new loop as an explicit curve. Its crossings are placed as legacy loops' were (pulled taut
-//! inside their gaps). Inside a triangle it is the straight chord between them where that crosses
-//! every visit of the triangle as routed (always, among straight chords); otherwise it bends
-//! through the convex cells of the arrangement, crossing a loop only where the route does.
+//! A new loop as an explicit curve, its crossings pulled taut inside their gaps. Inside a triangle
+//! it is the straight chord between them where that crosses every visit of the triangle as routed;
+//! otherwise it bends through the convex cells of the arrangement.
 
 use super::*;
 use crate::SurfaceArc;

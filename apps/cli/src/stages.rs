@@ -241,7 +241,7 @@ pub fn run_mesh(input: &Path, last: Stage, certify_each_step: bool, save: Option
 }
 
 /// Saves a full run of `input` into `folder` as `<stem>.dc` (with the skeleton stages, loadable in
-/// the GUI; without a separate output, as the solution is that), and its labeling as `<stem>.flag`: one label (0..5 for +X, -X, +Y, -Y, +Z, -Z) per
+/// the GUI), and its labeling as `<stem>.flag`: one label (0..5 for +X, -X, +Y, -Y, +Z, -Z) per
 /// triangle of `<stem>.obj`, the refined surface of the layout.
 fn save(
     folder: &Path,
@@ -268,7 +268,6 @@ fn save(
         completion: progress.completion,
         loops: progress.loops,
         failure: None,
-        // The solution itself: nothing evolved it (a copy would double the memory and the file).
     };
     let path = |extension: &str| folder.join(format!("{stem}.{extension}"));
     io::formats::dc::write(solution, Some(&skeleton), Some(input), &path("dc"))?;
@@ -329,15 +328,15 @@ fn step(
             let drawing = progress
                 .completion
                 .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("no drawing to reconstruct"))?;
+                .ok_or_else(|| anyhow::anyhow!("no drawing to primalize"))?;
             solution.replace_loops(drawing.loops.clone());
-            // The drawing's dual comes from its loop map; reconstruction reuses it.
+            // The drawing's dual comes from its loop map; primalization reuses it.
             if let Some(dual) = drawing.dual.clone() {
                 solution.dual = Ok(dual);
             }
             solution.reconstruct_solution(false)?;
             if !solution.layout.as_ref().is_some_and(Layout::is_complete) {
-                anyhow::bail!("reconstruction left an incomplete layout");
+                anyhow::bail!("primalization left an incomplete layout");
             }
         }
         stage => progress.run_through(mesh, stage)?,

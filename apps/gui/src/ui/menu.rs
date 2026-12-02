@@ -562,8 +562,8 @@ fn menu_bar(
             }
         }
         sep(ui);
-        // Figures for papers (see `io::figure`): one per view preset and the polycube, as seen; with a save and a text
-        // to make them again. The camera lock is in the View menu.
+        // Figures for papers (see `io::figure`): one per view preset and the polycube, as seen, with a save. The
+        // camera lock is in the View menu.
         label(ui, "Figures", TEXT_COLOR2);
         ui.horizontal(|ui| {
             for format in FigureFormat::ALL {

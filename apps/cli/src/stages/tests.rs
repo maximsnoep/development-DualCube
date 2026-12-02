@@ -86,6 +86,6 @@ fn report_has_a_header_and_one_line_per_row() {
 #[test]
 fn peak_memory_is_read_on_linux() {
     if cfg!(target_os = "linux") {
-        assert!(super::peak_memory_mb().is_some_and(|mb| mb > 0));
+        assert!(peak_memory_mb().is_some_and(|mb| mb > 0));
     }
 }

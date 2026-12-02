@@ -1,17 +1,10 @@
 //! Connectivity surgery on patch boundaries.
 //!
-//! Patches start as the dual cells of the mesh vertices, so their boundaries form the dual
-//! graph: one arc per mesh edge and a junction in every triangle. Surgery only deletes arcs,
-//! one shared boundary at a time, guided by the collapse costs of Au et al.:
-//! - An arc between distinct patches merges them. Two patches glued along an arc are
-//!   contractible in the volume when both are, so this needs no check.
-//! - An arc with one patch on both sides adds a loop crossing it once. It is dissolved only
-//!   when that loop bounds in the volume (integer homology, see [`homology`]). With
-//!   `certify_each_step`, DiskScissors must also find a disk for it (homology is blind to
-//!   commutators); a loop that is not null-homologous has none, so homology still rejects.
-//!
-//! A junction of degree two joins its two arcs. Surgery ends when no junctions remain; the
-//! closed arcs then become the skeleton edges.
+//! Patches start as the dual cells of the mesh vertices: one arc per mesh edge, a junction in every
+//! triangle. Surgery deletes arcs in the order of Au et al.'s collapse costs. An arc between two
+//! patches merges them (contractible parts give a contractible union); an arc with one patch on
+//! both sides is dissolved only when its loop bounds in the volume ([`homology`], and DiskScissors
+//! with `certify_each_step`). It ends when no junctions remain.
 
 use std::cmp::Ordering;
 use std::collections::{BTreeSet, BinaryHeap, VecDeque};

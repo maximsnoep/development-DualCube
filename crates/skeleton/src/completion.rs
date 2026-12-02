@@ -1,9 +1,8 @@
-//! Draw the template's loops on the input surface, one arc at a time.
+//! Completion: draw the template's loops on the input surface after lifting the patch boundaries.
 //!
-//! The patch boundaries are lifted first. Every further loop is inserted so that the drawing
-//! stays equivalent to the template restricted to the loops drawn: crossings carry their
-//! template vertices, and every arc cuts its region as the template's arc does. Such an arc
-//! always exists, so nothing is searched or retried; geometry only chooses among valid routes.
+//! Every loop is inserted arc by arc so that the drawing stays equivalent to the template
+//! restricted to the loops drawn (see `dualcube_dual::insertion`); geometry only chooses among
+//! valid routes.
 
 use crate::{DualLoops, RealizedSkeleton, SkeletonResult};
 use dualcube_dual::{
@@ -146,11 +145,7 @@ pub fn attempt(mesh: &Mesh<INPUT>, realized: &RealizedSkeleton) -> SkeletonResul
                 return Ok(result);
             }
         }
-        tracing::info!(
-            "Loop drawing: {}/{} loops",
-            drawn.len(),
-            template.loops.len()
-        );
+        tracing::info!("Completion: {}/{} loops", drawn.len(), template.loops.len());
     }
     debug_assert!(target.matches(&map, &drawn, &known));
     result.loops = output(&map, &drawn)?;
@@ -160,7 +155,7 @@ pub fn attempt(mesh: &Mesh<INPUT>, realized: &RealizedSkeleton) -> SkeletonResul
         Err(error) => result.failure = Some(Failure::InvalidDual(error.to_string())),
     }
     tracing::info!(
-        "Loop drawing complete: {} loops (elapsed {:.2}s)",
+        "Completion: {} loops drawn in {:.2}s",
         result.loops.len(),
         timer.elapsed().as_secs_f64()
     );

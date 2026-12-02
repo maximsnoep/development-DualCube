@@ -1,18 +1,9 @@
-//! Figures of a solution for papers, one per view preset of the GUI (the input mesh, the skeleton stages, the loop
-//! structure, the polycube segmentation, the quad mesh) and the polycube, as SVG, PDF (vector) or PNG.
+//! Figures of a solution for papers, one per view preset of the GUI and the polycube, as SVG, PDF (vector) or PNG.
 //!
-//! All figures share one view direction. The polycube and the cubes are drawn in a parallel (axonometric) projection,
-//! the rest in a perspective projection fitted to the input mesh, so that those line up exactly. Every figure is a
-//! square of the same size with the shape fitted inside it; optionally with a label below it (the input, the object,
-//! the score, and the date). With a [`CameraZoom`], the figures on the model are instead seen from the given eye,
-//! framed as its window (so they show what the GUI's camera shows). Skeleton graphs are drawn over a light rendering of the input mesh, as if seen through it.
-//!
-//! Hidden surfaces are removed with the painter's algorithm: the faces that face the camera are drawn back to front,
-//! and every line on the surface is drawn right after the (last drawn) face it lies on, so the faces in front of it
-//! cover it. The polycube's faces are first cut on the lattice of all its coordinates: for axis-aligned faces in a
-//! parallel projection, the order of the cells along the view is then exact (as in Polycuber).
-//!
-//! The PDF and PNG are converted from the SVG, so all formats show the same.
+//! All figures share one view direction: the polycube and the cubes in a parallel projection, the rest in a
+//! perspective projection fitted to the input mesh (or seen from a [`CameraZoom`]), each a square of the same size with
+//! an optional label. Hidden surfaces are removed with the painter's algorithm; axis-aligned faces are first cut on the
+//! lattice of their coordinates, so their order along the view is exact. PDF and PNG are converted from the SVG.
 
 use crate::SkeletonSave;
 use anyhow::{Context, anyhow, bail};

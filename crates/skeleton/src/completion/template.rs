@@ -1,11 +1,9 @@
 //! The loop structure of the labeled skeleton's cube surface, from the labels alone.
 //!
-//! Every node that is not a leaf is a cube and every edge a cuboid, capped at a leaf and
-//! otherwise between two cube faces. Their free faces are
-//! the quads of a closed quad mesh; corners are identified only across the connected faces, so
-//! coincident solids stay distinct. The dual loops of that quad mesh are the template: every
-//! quad holds one crossing. A loop of axis a crosses the quads whose normal is not a, turning
-//! counterclockwise around +a seen from outside.
+//! Every node that is not a leaf is a cube and every edge a cuboid, capped at a leaf. Their free
+//! faces form a closed quad mesh (corners glued only across connected faces, so coincident solids
+//! stay distinct), whose dual loops are the template. A loop of axis a turns counterclockwise
+//! around +a seen from outside.
 
 use super::*;
 use crate::label::Port;

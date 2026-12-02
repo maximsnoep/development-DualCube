@@ -1,15 +1,10 @@
 //! Flips for a stuck surgery.
 //!
-//! When surgery is stuck, every arc at a junction has one patch on both sides and a loop that
-//! does not bound. Two junctions joined by an arc e can be pulled together into a four-way
-//! point and apart the other way. With spokes counterclockwise (e, a, b) at the start of e and
-//! (e, c, d) at its end, the new arc e' separates {b, c} from {d, a}. No patch changes, nor do
-//! the classes of a, b, c, d. A small loop around a junction bounds, so the classes of its
-//! arcs sum to zero, each signed by whether the arc starts or ends there ([`signed`]); this
-//! gives the class of e'.
-//!
-//! A breadth-first search over these combinatorial flips looks for an arc whose loop bounds.
-//! Only that sequence is applied to the surface.
+//! Two junctions joined by an arc e can be pulled into a four-way point and apart the other way:
+//! with spokes counterclockwise (e, a, b) and (e, c, d) at its ends, the new arc e' separates
+//! {b, c} from {d, a}. Patches and the classes of a, b, c, d stay; the class of e' follows since
+//! the arcs around a junction sum to zero ([`signed`]). A breadth-first search over flips looks for
+//! an arc whose loop bounds, and only that sequence is applied to the surface.
 
 use super::*;
 use crate::surface::edit::parallel_crossings;
@@ -85,9 +80,14 @@ impl Rotation {
         } else {
             self.ends_hash(b.0).wrapping_add(self.ends_hash(d.0))
         };
-        [self.spokes_hash(j1), self.spokes_hash(j2), ends, self.class_hash(e)]
-            .into_iter()
-            .fold(0, u64::wrapping_add)
+        [
+            self.spokes_hash(j1),
+            self.spokes_hash(j2),
+            ends,
+            self.class_hash(e),
+        ]
+        .into_iter()
+        .fold(0, u64::wrapping_add)
     }
 
     /// Flip in place; `None` when both ends of the arc meet one junction.

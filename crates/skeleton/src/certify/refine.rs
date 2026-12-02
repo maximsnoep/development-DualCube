@@ -1,13 +1,8 @@
 //! The tetrahedralized volume refined so that a boundary loop on its surface is a simple cycle
 //! of vertices, for loops whose vertex walks repeat vertices.
 //!
-//! Every crossing becomes a vertex on its mesh edge, spaced evenly in edge order. Surface
-//! triangles are cut along the loop segments inside them: boundaries are disjoint closed
-//! curves, so the segments do not cross and cut a triangle into convex regions. Other faces
-//! with points on their edges are triangulated as they are. Each tet with points on an edge is
-//! replaced by the cone from its centroid over its subdivided faces, which is valid for any
-//! convex polyhedron. A second TetGen run on the cut surface would fail on the slivers that
-//! cutting thin triangles creates.
+//! Crossings become vertices, surface triangles are cut along the loop's segments, and every tet
+//! with new points on an edge is replaced by the cone from its centroid over its subdivided faces.
 
 use crate::{BoundaryCrossingID, BoundarySurface, PatchBoundary};
 use dualcube_types::prelude::*;

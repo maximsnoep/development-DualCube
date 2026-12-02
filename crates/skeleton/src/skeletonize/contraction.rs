@@ -127,18 +127,9 @@ impl ContractionState {
     }
 }
 
-/// Implements geometry contraction from 'Skeleton Extraction by Mesh Contraction' by Au et al. (2008).
-/// This pulls vertices approximately towards the medial axis locally of the shape, using a
-/// number of iterations until convergence/instability.
-/// See paper Section 4 for more details.
-///
-/// # Parameters
-/// - `mesh`: The input mesh to be contracted.
-/// - `max_iterations`: Maximum number of contraction iterations to perform, in case convergence is not reached.
-/// - `step`: growth factor of the contraction weight per iteration (see [`DEFAULT_STEP`]).
-///
-/// # Returns
-/// - The last finite contracted mesh; numerical stalls stop contraction.
+/// Geometry contraction of Au et al. 2008 (Sec. 4): pulls vertices toward the local medial axis
+/// for at most `max_iterations`, the contraction weight growing by `step` per iteration. Returns
+/// the last finite iterate.
 pub fn run<M: Tag>(
     mesh: &Mesh<M>,
     max_iterations: usize,

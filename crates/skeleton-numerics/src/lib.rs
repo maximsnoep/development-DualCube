@@ -13,7 +13,7 @@ use faer::{
 
 /// Reusable sparse QR storage for f64 systems with a fixed sparsity pattern.
 ///
-/// Always sequential: faer's rayon-parallel sparse QR was 100× slower on contraction systems.
+/// Always sequential: faer's parallel sparse QR is far slower on contraction systems.
 pub struct QrWorkspace {
     pattern: SymbolicSparseColMat<usize>,
     symbolic: SymbolicQr<usize>,

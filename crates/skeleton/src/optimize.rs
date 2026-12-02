@@ -3,8 +3,6 @@
 //! On every chain (a maximal path through degree-two patches) a DP keeps the boundaries and
 //! labels with the least cost, all other labels fixed; dropped boundaries merge their patches.
 //! A chain from a junction to a leaf may drop all of them. This repeats until no chain improves.
-//! The search over other moves (ALNS against the primalized quality) lives on the branch
-//! `skeleton-experiments`.
 
 use crate::label::{self, Port, constraints, path};
 use crate::{

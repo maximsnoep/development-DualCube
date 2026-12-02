@@ -119,8 +119,8 @@ impl Job {
 enum JobResult {
     SkeletonReady {
         state: crate::resources::SkeletonState,
-        /// The view to show, `None` to keep the current one (after a manual edit).
-        view: Option<crate::ui::ModelViewKind>,
+        /// The view to show when the loops are not complete.
+        view: crate::ui::ModelViewKind,
         progress: dualcube::skeleton::pipeline::Progress,
         failure: Option<dualcube::skeleton::pipeline::Failure>,
     },
@@ -274,13 +274,11 @@ pub(crate) fn poll_jobs(
             skeleton.state = Some(state);
             skeleton.progress = progress;
             skeleton.initialization_failure = failure;
-            if let Some(view) = view {
-                model_view.show_when_ready(if complete {
-                    crate::ui::ModelViewKind::Dual
-                } else {
-                    view
-                });
-            }
+            model_view.show_when_ready(if complete {
+                crate::ui::ModelViewKind::Dual
+            } else {
+                view
+            });
         }
 
         JobResult::StageCompleted {

@@ -1,23 +1,14 @@
 //! Certify that every patch is contractible in the enclosed volume.
 //!
-//! The boundary loops off a spanning tree of the skeleton are g disjoint loops whose
-//! complement on the surface is connected. If each bounds a disk in the volume, cutting along
-//! these disks leaves a ball, and every patch lies on its boundary. So g disks certify the
-//! whole skeleton. A loop without a disk joins the tree and others are tried instead; when the
-//! loops without disks close a cycle, no tree avoids them and certification fails.
+//! The g boundary loops off a spanning tree of the skeleton leave the surface connected; if each
+//! bounds a disk in the volume, cutting along the disks leaves a ball, which certifies every patch.
+//! A loop without a disk joins the tree and others are tried; certification fails when the loops
+//! without disks close a cycle.
 //!
 //! Disks are found by DiskScissors (`diskscissors` on PATH, or `DISKSCISSORS_EXECUTABLE`) in a
-//! TetGen tetrahedralization of the volume. A loop is given by the vertex walk beside it when
-//! that walk is simple; otherwise the volume is refined along the loop ([`refine`]), where it is
-//! itself a simple vertex cycle. Most disks are found within seconds, so loops are
-//! first given a short time; loops that ran out of time are retried with longer ones only when
-//! no spanning tree avoids them.
-//!
-//! DiskScissors is single-threaded, and its time varies widely with the tet where its search
-//! starts (the same loop: 6 s from one, over 60 s from another). So the loops beside one tree
-//! run in parallel, spare jobs try the same loops from other seed tets, and the first disk of
-//! a loop stops its other attempts. Seeds are fixed per attempt, so results are reproducible.
-//! Every miss then joins the tree, which is sound because a miss at a given time stays one.
+//! TetGen tetrahedralization, refined along a loop whose vertex walk is not simple ([`refine`]).
+//! Loops run in parallel from several fixed seed tets (its run time depends strongly on the seed),
+//! with increasing timeouts for loops that no spanning tree avoids.
 
 mod refine;
 

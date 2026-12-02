@@ -1,13 +1,11 @@
 //! Inserting a template loop into a drawing of other template loops, arc by arc.
 //!
-//! The drawing's crossing vertices carry the template's crossing vertices, so every wall
-//! interval and every region has the same name in both: a region is the set of wall intervals
-//! bounding it (regions are planar, so these determine it). Arc `j` runs from crossing `j` to
-//! crossing `j + 1` of the loop inside one region. It may end only on the template's partner
-//! interval, from the template's side; if it returns to the boundary cycle it left, crossing
-//! parities with cuts put every other boundary of the region on the template's side. Any such
-//! arc keeps the drawing equivalent to the template, and one always exists, so nothing is
-//! searched or retried. Everything here is combinatorial; positions only score routes.
+//! Crossing vertices carry their template vertex, so wall intervals and regions (the sets of
+//! intervals bounding them) have the same names in the drawing and the template. Arc `j` runs
+//! from crossing `j` to `j + 1` inside one region and ends on the template's partner interval,
+//! from the template's side; an arc returning to its own boundary cycle is kept on the right
+//! side of the region's other boundaries by crossing parities with cuts. Such an arc always
+//! exists, so nothing is searched or retried; positions only score routes.
 
 use crate::LoopID;
 use crate::loop_map::{LoopMap, Piece, Point};
@@ -284,11 +282,8 @@ impl Template {
     /// Prefer crossings where the surface faces like their quad of the template: ending an arc
     /// on a piece costs `weight * (1 - n·q)` more, for the normal n of its input face and the
     /// normal q of the crossing's quad. `quads` lists the normal of every quad given to
-    /// `LoopMap::from_quads`, whose crossing vertices follow the quads.
-    ///
-    /// Without it, a crossing lies in the middle of its interval along the partner, which on a
-    /// loop no crossing splits yet starts anywhere: each patch boundary gets a rotation of its
-    /// own, and the arcs between the boundaries along a tube twist around it to join them.
+    /// `LoopMap::from_quads`, whose crossing vertices follow the quads. This keeps arcs along a
+    /// tube from twisting around it between its boundaries.
     pub fn set_crossing_normals(
         &mut self,
         quads: &[Vector3D],
@@ -304,18 +299,6 @@ impl Template {
 
     pub fn map(&self) -> &LoopMap {
         &self.map
-    }
-
-    /// The crossing vertex of quad `q` of a map from [`LoopMap::from_quads`], which adds one
-    /// crossing per quad, in order, after all other points.
-    pub fn quad_crossing(&self, q: usize) -> usize {
-        let quads = self
-            .map
-            .points
-            .iter()
-            .filter(|&&p| p == Point::Crossing)
-            .count();
-        self.map.points.len() - quads + q
     }
 
     /// The loops crossed by loop `id`, in order along it.
@@ -695,9 +678,8 @@ const REVISIT: f64 = 4.;
 /// Cost of a crossing in an input triangle that already holds one, in triangle sizes.
 const CROWDED: f64 = 4.;
 
-/// Input triangles a new arc should stay out of. Legacy straight-chord loops (as loop evolution
-/// mutates) reproduce a drawing from the order of crossings along the input edges alone when
-/// every loop passes a triangle at most once and no triangle holds more than one crossing.
+/// Input triangles a new arc should stay out of, so that the loops stay representable as
+/// straight chords (at most one pass of a loop and one crossing per triangle).
 struct Spread {
     /// Triangles the loop being drawn passes.
     own: HashSet<FaceID>,
@@ -750,8 +732,7 @@ impl Spread {
 
 /// Distance along the loop from every piece to the middle band of its run of consecutive
 /// `pieces`. A run closing on itself is opened at one of the `breaks` vertices if it passes
-/// one. Any piece of the interval is valid; a cost on the ends of the interval keeps a loop
-/// that is free to shrink from collapsing around a crossing.
+/// one. Every piece is valid; the cost keeps loops from collapsing around a crossing.
 fn off_middle(map: &LoopMap, pieces: &HashSet<usize>, breaks: &[usize]) -> HashMap<usize, f64> {
     let from: HashMap<usize, usize> = pieces.iter().map(|&h| (map.halves[h].origin, h)).collect();
     let length =

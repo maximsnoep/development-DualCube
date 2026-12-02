@@ -1,14 +1,9 @@
 //! Integer homology of surface loops in the enclosed volume V.
 //!
-//! The tetrahedralization collapses onto a graph: tets go through free triangles, then
-//! triangles through free edges. The graph's non-tree edges give g integer 1-cocycles of V,
-//! extended back through the collapse. A surface loop is zero in H₁(V) exactly when all g
-//! cocycles vanish on it (H₁(V) has no torsion for V in ℝ³). Mod 2 this would miss loops
-//! that wind twice around a handle, which flips readily produce.
-//!
-//! The cocycles also bias the merge order. Cocycle i counts crossings of a disk cut across
-//! handle i (H¹(V) ≅ H₂(V, ∂V)), so the surface edges where it is nonzero are crossed by
-//! the disk's rim, a loop that bounds in V. Merging across them first cuts every handle.
+//! The tetrahedralization collapses onto a graph whose non-tree edges give g integer 1-cocycles of
+//! V. A surface loop is zero in H₁(V) exactly when all of them vanish on it (no torsion in ℝ³);
+//! mod 2 would miss loops winding twice around a handle. The edges where a cocycle is nonzero are
+//! crossed by the rim of a disk cutting its handle, which biases the merge order.
 use super::tetrahedralize::tetrahedralize;
 use crate::SkeletonResult;
 use dualcube_types::prelude::*;

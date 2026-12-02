@@ -1,4 +1,4 @@
-//! Geometry for loop drawing: the cost of a route, and a first loop on an empty surface.
+//! Geometry for completion: the cost of a route, and a first loop on an empty surface.
 
 use super::*;
 use dualcube_dual::FlowGraph;

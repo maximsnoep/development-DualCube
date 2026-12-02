@@ -150,7 +150,7 @@ pub struct LabeledSkeleton {
     pub labels: SecondaryMap<SkeletonEdgeID, EdgeLabel>,
 }
 
-/// Labeled skeleton with target geometry, used by optimization and loop drawing.
+/// Labeled skeleton with target geometry, used by optimization and completion.
 /// Its cuboids follow from the positions and labels ([`RealizedSkeleton::cuboids`]).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct RealizedSkeleton {
@@ -159,7 +159,5 @@ pub struct RealizedSkeleton {
     pub node_positions: SecondaryMap<SkeletonNodeID, Vector3D>,
 }
 
-/// Dual loops drawn on the surface, able to be primalized into a polycube segmentation.
-/// Uses main's doubled half-edge format with crossing offsets in (0, 1),
-/// complementary on twins and strictly ordered along shared edges.
+/// Dual loops drawn on the surface, to be primalized into a polycube segmentation.
 pub type DualLoops = SlotMap<LoopID, Loop>;

@@ -182,7 +182,7 @@ pub fn update(
         }
     }
 
-    // A new up axis (clicked, or from an applied view) becomes the orbit axis, and the camera levels to it.
+    // A new up axis becomes the orbit axis, and the camera levels to it.
     let axis = configuration.camera_up.normalize_or(Vec3::Y);
     if controller.orbit_axis != axis {
         controller.orbit_axis = axis;

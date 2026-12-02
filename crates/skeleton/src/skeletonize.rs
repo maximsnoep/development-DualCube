@@ -1,7 +1,5 @@
-//! Contraction, connectivity surgery, boundary smoothing, and embedding refinement.
-//!
-//! `run` returns the final skeleton; `extract` also retains the contracted mesh
-//! and the skeleton before refinement. Each submodule can be called separately.
+//! Skeleton extraction: contraction, connectivity surgery, and optional boundary smoothing and
+//! embedding refinement. `extract` also keeps the contracted mesh and the raw skeleton.
 
 pub mod contraction;
 pub mod refinement;

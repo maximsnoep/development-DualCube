@@ -83,7 +83,7 @@ impl Job {
                     let view = view(stop, reached, options.refine_embedding);
                     Some(JobResult::SkeletonReady {
                         state,
-                        view: Some(view),
+                        view,
                         progress,
                         failure,
                     })
