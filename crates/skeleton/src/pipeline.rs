@@ -124,30 +124,6 @@ impl Progress {
             .find(|&s| !self.done(s))
     }
 
-    /// Drop the results of `stage` and of every later stage.
-    pub fn invalidate_from(&mut self, stage: Stage) {
-        if stage <= Stage::Surgery {
-            self.skeleton = None;
-        }
-        if stage <= Stage::Certification {
-            self.certificate = None;
-        }
-        if stage <= Stage::Labeling {
-            self.labeling = None;
-            self.labeled = None;
-        }
-        if stage <= Stage::CubePlacement {
-            self.realized = None;
-        }
-        if stage <= Stage::Optimization {
-            self.optimized = None;
-        }
-        if stage <= Stage::Completion {
-            self.completion = None;
-            self.loops = None;
-        }
-    }
-
     /// Run the next stage; `None` when the loops are complete. A failure leaves earlier results.
     pub fn advance(&mut self, mesh: &Mesh<INPUT>) -> Result<Option<Stage>, Failure> {
         let Some(stage) = self.next() else {
@@ -199,11 +175,5 @@ impl Progress {
             self.advance(mesh)?;
         }
         Ok(())
-    }
-
-    /// Run `stage` again (after its input changed), and any missing stage before it.
-    pub fn rerun(&mut self, mesh: &Mesh<INPUT>, stage: Stage) -> Result<(), Failure> {
-        self.invalidate_from(stage);
-        self.run_through(mesh, stage)
     }
 }

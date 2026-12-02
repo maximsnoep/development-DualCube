@@ -319,10 +319,6 @@ pub(super) fn volume_cocycles(
         })
         .filter(|row| row.iter().any(|&v| v != 0))
         .collect();
-    tracing::info!(
-        "Volume cocycles: {generators} generators, {} constraints",
-        rows.len()
-    );
     let kernel = integer_kernel(rows, generators)?;
     let rank = kernel.len();
     let values = values
