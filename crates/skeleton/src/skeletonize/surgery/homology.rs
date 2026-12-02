@@ -4,7 +4,7 @@
 //! V. A surface loop is zero in H₁(V) exactly when all of them vanish on it (no torsion in ℝ³);
 //! mod 2 would miss loops winding twice around a handle. The edges where a cocycle is nonzero are
 //! crossed by the rim of a disk cutting its handle, which biases the merge order.
-use super::tetrahedralize::tetrahedralize;
+
 use crate::SkeletonResult;
 use dualcube_types::prelude::*;
 
@@ -101,11 +101,20 @@ impl Homology {
         if genus == 0 {
             return Ok(homology);
         }
-        let tets = tetrahedralize(mesh)?;
-        if tets.n_tets() == 0 || tets.n_vertices < mesh.nr_verts() {
+        let volume = mehsh_tetgen::tetrahedralize(mesh)?;
+        if volume.vertices.len() > u32::MAX as usize {
+            return Err("Too many TetGen vertices for homology indices".into());
+        }
+        // Input vertices keep their indices in `mesh.vert_ids()` order.
+        if volume.input_vertices != mesh.vert_ids() {
+            return Err("TetGen input vertex ordering changed".into());
+        }
+        let n_vertices = volume.vertices.len();
+        if volume.tets.is_empty() || n_vertices < mesh.nr_verts() {
             return Err("TetGen volume does not match the input surface topology".into());
         }
-        let (rank, values) = volume_cocycles(tets.n_vertices, &tets.tets)?;
+        let tets: Vec<[u32; 4]> = volume.tets.iter().map(|t| t.map(|i| i as u32)).collect();
+        let (rank, values) = volume_cocycles(n_vertices, &tets)?;
         if rank != genus {
             return Err(
                 format!("The volume has {rank} independent loops, expected {genus}").into(),

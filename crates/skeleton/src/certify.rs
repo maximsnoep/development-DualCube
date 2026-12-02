@@ -171,8 +171,7 @@ pub fn run_with(
 }
 
 /// Check loops on `options.jobs` threads, with as many attempts per loop as fill them; results
-/// in the order of `edges`. A loop has a disk when any attempt finds one, otherwise it ran out
-/// of time when any attempt did.
+/// in the order of `edges`.
 fn check(
     volume: Option<&Volume>,
     mesh: &Mesh<INPUT>,
@@ -181,19 +180,36 @@ fn check(
     options: &Options,
     round: usize,
 ) -> Vec<SkeletonResult<Result<(), Miss>>> {
-    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     let Some(volume) = volume else {
         return Vec::new();
     };
-    let n = edges.len();
-    let jobs = options.jobs.max(1);
+    attempt_all(edges.len(), options.jobs, round, |i, attempt| {
+        volume.certify(
+            mesh,
+            skeleton,
+            edges[i],
+            options,
+            options.timeouts[round],
+            attempt,
+        )
+    })
+}
+
+/// Run `n` items on `jobs` threads, with as many attempts per item as fill them, each from its
+/// own seed; the first disk of an item cancels its other attempts. Per item: a disk when any
+/// attempt found one, else the first error, else out of time when any attempt was.
+fn attempt_all(
+    n: usize,
+    jobs: usize,
+    round: usize,
+    run: impl Fn(usize, Attempt<'_>) -> SkeletonResult<Result<(), Miss>> + Sync,
+) -> Vec<SkeletonResult<Result<(), Miss>>> {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    let jobs = jobs.max(1);
     let attempts = jobs.div_ceil(n.max(1));
     let next = AtomicUsize::new(0);
-    let found: Vec<_> = edges.iter().map(|_| AtomicBool::new(false)).collect();
-    let outcomes: Vec<_> = edges
-        .iter()
-        .map(|_| std::sync::Mutex::new(Vec::new()))
-        .collect();
+    let found: Vec<_> = (0..n).map(|_| AtomicBool::new(false)).collect();
+    let outcomes: Vec<_> = (0..n).map(|_| std::sync::Mutex::new(Vec::new())).collect();
     std::thread::scope(|scope| {
         for _ in 0..jobs.min(n * attempts) {
             scope.spawn(|| {
@@ -206,12 +222,8 @@ fn check(
                     if found[i].load(Ordering::Relaxed) {
                         continue;
                     }
-                    let outcome = volume.certify(
-                        mesh,
-                        skeleton,
-                        edges[i],
-                        options,
-                        options.timeouts[round],
+                    let outcome = run(
+                        i,
                         Attempt {
                             task: item,
                             seed: round * attempts + attempt,
@@ -271,51 +283,21 @@ impl LoopCheck {
     /// per job from different seed tets; a round that only ran out of time is retried with the
     /// next timeout, and the last one counts as a miss.
     pub(crate) fn disk(&mut self, walk: &[VertID]) -> SkeletonResult<Result<(), Miss>> {
-        use std::sync::atomic::AtomicBool;
         self.checked += 1;
-        let this = &*self;
-        let walk: Vec<_> = walk.iter().map(|v| this.volume.index[v]).collect();
-        let cells = this.volume.tets.len();
-        let jobs = this.options.jobs.max(1);
+        let walk: Vec<_> = walk.iter().map(|v| self.volume.index[v]).collect();
+        let cells = self.volume.tets.len();
         let mut miss = Miss::NoDisk;
-        for (round, &timeout) in this.options.timeouts.iter().enumerate() {
-            let found = AtomicBool::new(false);
-            let outcomes: Vec<_> = std::thread::scope(|scope| {
-                let handles: Vec<_> = (0..jobs)
-                    .map(|i| {
-                        let (walk, found) = (&walk, &found);
-                        scope.spawn(move || {
-                            let attempt = Attempt {
-                                task: i,
-                                seed: round * jobs + i,
-                                cancel: found,
-                            };
-                            let outcome = this.volume.disk(
-                                &this.volume.mesh,
-                                cells,
-                                &this.options,
-                                timeout,
-                                walk,
-                                attempt,
-                            );
-                            if matches!(outcome, Ok(Ok(()))) {
-                                found.store(true, std::sync::atomic::Ordering::Relaxed);
-                            }
-                            outcome
-                        })
-                    })
-                    .collect();
-                handles.into_iter().map(|h| h.join().unwrap()).collect()
-            });
-            if outcomes.iter().any(|o| matches!(o, Ok(Ok(())))) {
-                return Ok(Ok(()));
-            }
-            miss = Miss::NoDisk;
-            for outcome in outcomes {
-                if outcome? == Err(Miss::Timeout) {
-                    miss = Miss::Timeout;
-                }
-            }
+        for (round, &timeout) in self.options.timeouts.iter().enumerate() {
+            let [outcome] = attempt_all(1, self.options.jobs, round, |_, attempt| {
+                let volume = &self.volume;
+                volume.disk(&volume.mesh, cells, &self.options, timeout, &walk, attempt)
+            })
+            .try_into()
+            .expect("one item");
+            miss = match outcome? {
+                Ok(()) => return Ok(Ok(())),
+                Err(miss) => miss,
+            };
             if miss == Miss::NoDisk {
                 break;
             }

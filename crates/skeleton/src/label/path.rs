@@ -21,30 +21,6 @@ impl Default for Constraints {
     }
 }
 
-/// Relative coordinate order from the start to the end of a path.
-#[derive(Clone, Copy, Debug)]
-pub enum Order {
-    Any,
-    Equal,
-    Increasing,
-    Decreasing,
-}
-
-impl Constraints {
-    pub fn with_orders(mut self, orders: [Order; 3]) -> Self {
-        for mask in 0..64 {
-            self.masks[mask] &= orders.iter().enumerate().all(|(axis, order)| {
-                match ((mask >> (axis * 2)) & 3, order) {
-                    (_, Order::Any) | (3, _) => true,
-                    (0, Order::Equal) | (1, Order::Increasing) | (2, Order::Decreasing) => true,
-                    _ => false,
-                }
-            });
-        }
-        self
-    }
-}
-
 #[derive(Clone, Debug)]
 pub struct Solution {
     pub ports: Vec<Port>,

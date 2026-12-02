@@ -6,10 +6,6 @@
 use crate::prelude::*;
 
 impl Solution {
-    pub fn has_surface_curves(&self) -> bool {
-        self.loops.values().any(|l| !l.surface.is_empty())
-    }
-
     /// Install a complete or diagnostic loop set, preserving valid crossing offsets.
     pub fn replace_loops(&mut self, loops: slotmap::SlotMap<LoopID, Loop>) {
         let state = LoopState::from_loops(&self.mesh_ref, loops);

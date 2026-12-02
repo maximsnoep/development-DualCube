@@ -44,7 +44,7 @@ fn roundtrip<T: Export + Import>(extension: &str) {
     T::export(&source, &path).unwrap();
     let loaded = T::import(&path).unwrap();
     std::fs::remove_file(path).unwrap();
-    assert!(loaded.has_surface_curves());
+    assert!(has_surface_curves(&loaded));
     assert_eq!(loaded.loops.len(), source.loops.len());
     let after: Vec<_> = loaded
         .loops
@@ -106,7 +106,7 @@ fn reads_headerless_legacy_loops() {
     .unwrap();
     let loaded = Loops::import(&path).unwrap();
     std::fs::remove_file(path).unwrap();
-    assert!(!loaded.has_surface_curves());
+    assert!(!has_surface_curves(&loaded));
     assert_eq!(loaded.loops.len(), 1);
     let topology =
         dualcube::dual::partial::PartialTopology::new(&loaded.mesh_ref, &loaded.loops).unwrap();
@@ -146,4 +146,8 @@ fn loops_preserves_legacy_offsets() {
     for ((&edge, &offset), expected) in curve.edges.iter().zip(&curve.offsets).zip(expected) {
         assert!((loaded.mesh_ref.midpoint_offset(edge, offset) - expected).norm() < 1e-12);
     }
+}
+
+fn has_surface_curves(solution: &Solution) -> bool {
+    solution.loops.values().any(|l| !l.surface.is_empty())
 }

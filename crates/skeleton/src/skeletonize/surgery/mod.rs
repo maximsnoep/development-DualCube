@@ -17,7 +17,6 @@ use tracing::{info, warn};
 mod flip;
 mod homology;
 mod output;
-mod tetrahedralize;
 
 pub(crate) use output::simplify;
 

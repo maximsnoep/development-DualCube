@@ -2,6 +2,35 @@ use super::*;
 use crate::{PatchBoundary, SkeletonEdge, SkeletonNode};
 use dualcube_types::prelude::HasPosition;
 
+/// Relative coordinate order from the start to the end of a path.
+#[derive(Clone, Copy, Debug)]
+enum Order {
+    Any,
+    Equal,
+    Increasing,
+    Decreasing,
+}
+
+trait WithOrders {
+    /// Allow only displacements that follow `orders` per axis.
+    fn with_orders(self, orders: [Order; 3]) -> Self;
+}
+
+impl WithOrders for path::Constraints {
+    fn with_orders(mut self, orders: [Order; 3]) -> Self {
+        for mask in 0..64 {
+            self.masks[mask] &= orders.iter().enumerate().all(|(axis, order)| {
+                match ((mask >> (axis * 2)) & 3, order) {
+                    (_, Order::Any) | (3, _) => true,
+                    (0, Order::Equal) | (1, Order::Increasing) | (2, Order::Decreasing) => true,
+                    _ => false,
+                }
+            });
+        }
+        self
+    }
+}
+
 fn costs(skeleton: &Skeleton) -> SecondaryMap<SkeletonEdgeID, [f64; 6]> {
     skeleton
         .edges
@@ -65,11 +94,7 @@ fn path_dp_matches_exhaustive_search_for_free_and_fixed_endpoints() {
             end_ports: Port::NegativeZ.bit(),
             ..Default::default()
         }
-        .with_orders([
-            path::Order::Equal,
-            path::Order::Increasing,
-            path::Order::Decreasing,
-        ]),
+        .with_orders([Order::Equal, Order::Increasing, Order::Decreasing]),
     ] {
         let mut best = f64::INFINITY;
         enumerate(costs.len(), |ports| {
@@ -121,19 +146,18 @@ fn path_ports_allow_straight_travel_but_not_reversals() {
         path::optimize(&[[0.; 6]; 2], &constraints).unwrap().ports,
         vec![Port::PositiveX; 2]
     );
-    let fixed = constraints.with_orders([path::Order::Equal; 3]);
+    let fixed = constraints.with_orders([Order::Equal; 3]);
     assert!(path::optimize(&[[0.; 6]; 2], &fixed).is_none());
 }
 
 #[test]
 fn masks_describe_strictly_positive_lengths() {
     for (order, expected) in [
-        (path::Order::Equal, [true, false, false, true]),
-        (path::Order::Increasing, [false, true, false, true]),
-        (path::Order::Decreasing, [false, false, true, true]),
+        (Order::Equal, [true, false, false, true]),
+        (Order::Increasing, [false, true, false, true]),
+        (Order::Decreasing, [false, false, true, true]),
     ] {
-        let limits =
-            path::Constraints::default().with_orders([order, path::Order::Any, path::Order::Any]);
+        let limits = path::Constraints::default().with_orders([order, Order::Any, Order::Any]);
         assert_eq!(&limits.masks[..4], &expected);
     }
 }
@@ -285,11 +309,7 @@ fn path_repair_can_require_all_four_subdivisions() {
         end_ports: Port::NegativeX.bit(),
         ..Default::default()
     }
-    .with_orders([
-        path::Order::Decreasing,
-        path::Order::Equal,
-        path::Order::Equal,
-    ]);
+    .with_orders([Order::Decreasing, Order::Equal, Order::Equal]);
     for length in 1..5 {
         assert!(path::optimize(&costs[..length], &constraints).is_none());
     }
