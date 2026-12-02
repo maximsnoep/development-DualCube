@@ -2378,7 +2378,6 @@ dependencies = [
  "skeleton",
  "slotmap",
  "thiserror 2.0.21",
- "tracing-subscriber",
 ]
 
 [[package]]
