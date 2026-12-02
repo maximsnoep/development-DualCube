@@ -269,7 +269,6 @@ fn save(
         loops: progress.loops,
         failure: None,
         // The solution itself: nothing evolved it (a copy would double the memory and the file).
-        output: None,
     };
     let path = |extension: &str| folder.join(format!("{stem}.{extension}"));
     io::formats::dc::write(solution, Some(&skeleton), Some(input), &path("dc"))?;

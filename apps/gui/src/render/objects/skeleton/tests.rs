@@ -195,50 +195,11 @@ fn cube_view_distinguishes_stretched_edges_and_keeps_finite_geometry() {
         );
     }
     assert!(!SkeletonLayer::Cubes.is_surface());
-    for layer in [SkeletonLayer::CubesPrimal, SkeletonLayer::CubesDual] {
-        let RenderAsset::Mesh(other) = &object.features[layer.label()] else {
-            panic!("Missing {} mesh", layer.label());
-        };
-        assert_eq!(other.count_vertices(), mesh.count_vertices());
-        assert!(!layer.is_surface());
-    }
-    // The node cubes alone: six faces of two triangles each.
-    let RenderAsset::Mesh(nodes) = &object.features[SkeletonLayer::NodeCubes.label()] else {
-        panic!("Missing node cube mesh");
-    };
-    assert_eq!(nodes.count_vertices(), 36 * realized.node_positions.len());
-    let RenderAsset::Mesh(placed) = &object.features[SkeletonLayer::PlacedSkeleton.label()] else {
-        panic!("Missing placed skeleton mesh");
-    };
-    assert!(placed.count_vertices() > 0);
-    assert!(
-        object
-            .features
-            .contains_key(SkeletonLayer::NodeCubeEdges.label())
-    );
     assert!(
         object
             .features
             .contains_key(SkeletonLayer::CubeEdges.label())
     );
-    // The template's cubes: two triangles per free face; with their loops.
-    let free: usize = realized
-        .template_solids()
-        .iter()
-        .map(|s| s.hidden.iter().flatten().filter(|h| !**h).count())
-        .sum();
-    let RenderAsset::Mesh(template) = &object.features[SkeletonLayer::TemplateCubes.label()] else {
-        panic!("Missing template cube mesh");
-    };
-    assert_eq!(template.count_vertices(), 6 * free);
-    for layer in [
-        SkeletonLayer::TemplateCubeEdges,
-        SkeletonLayer::CubeLoops,
-        SkeletonLayer::CubeLiftedLoops,
-    ] {
-        assert!(object.features.contains_key(layer.label()), "{layer:?}");
-        assert!(!layer.is_surface());
-    }
 }
 
 #[test]
@@ -282,11 +243,10 @@ fn optimized_patches_keep_original_colors() {
             .contains_key(SkeletonLayer::OptimizedBoundaries.label())
     );
     assert!(SkeletonLayer::OptimizedPatches.is_surface());
-    // The optimized combined, skeleton and gray skeleton views.
+    // The optimized combined and skeleton views.
     for layer in [
         SkeletonLayer::TranslucentOptimizedPatches,
         SkeletonLayer::OptimizedSkeleton,
-        SkeletonLayer::OptimizedGraySkeleton,
     ] {
         assert!(object.features.contains_key(layer.label()), "{layer:?}");
     }

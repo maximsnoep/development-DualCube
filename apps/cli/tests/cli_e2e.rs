@@ -189,10 +189,7 @@ fn stages_saves_a_loadable_solution_and_its_labeling() {
     let stem = input.file_stem().unwrap().to_str().unwrap();
     let save = io::import_save(&dir.join(format!("{stem}.dc"))).unwrap();
     assert!(save.solution.layout.is_some());
-    assert!(
-        save.skeleton
-            .is_some_and(|s| s.drawing.is_some() && s.output.is_none())
-    );
+    assert!(save.skeleton.is_some_and(|s| s.drawing.is_some()));
     assert_eq!(save.source.as_deref(), Some(input.as_path()));
     let obj = fs::read_to_string(dir.join(format!("{stem}.obj"))).unwrap();
     let triangles = obj.lines().filter(|l| l.starts_with("f ")).count();

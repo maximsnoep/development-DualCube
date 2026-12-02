@@ -13,14 +13,11 @@ use mehsh_bevy::MeshBuilder;
 use std::f64::consts::{PI, TAU};
 use std::sync::Arc;
 
-// Width of the patch boundaries, and of the loops of a cut system (few, so wider).
 const BOUNDARY_WIDTH: f32 = 1.5;
-const CUT_WIDTH: f32 = 4.5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SkeletonLayer {
     Skeleton,
-    GraySkeleton,
     Raw,
     TreeLabeled,
     Labeled,
@@ -31,29 +28,15 @@ pub enum SkeletonLayer {
     TranslucentOptimizedPatches,
     OptimizedBoundaries,
     OptimizedSkeleton,
-    OptimizedGraySkeleton,
-    CutSystem,
-    /// The cut system's loops on the (unoptimized) skeleton's boundaries.
-    SkeletonCutSystem,
     Deflated,
-    PlacedSkeleton,
-    NodeCubes,
-    NodeCubeEdges,
     Cubes,
-    CubesPrimal,
-    CubesDual,
     CubeEdges,
-    TemplateCubes,
-    TemplateCubeEdges,
-    CubeLoops,
-    CubeLiftedLoops,
     LiftedLoops,
 }
 
 impl SkeletonLayer {
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 15] = [
         Self::Skeleton,
-        Self::GraySkeleton,
         Self::Raw,
         Self::TreeLabeled,
         Self::Labeled,
@@ -64,28 +47,15 @@ impl SkeletonLayer {
         Self::TranslucentOptimizedPatches,
         Self::OptimizedBoundaries,
         Self::OptimizedSkeleton,
-        Self::OptimizedGraySkeleton,
-        Self::CutSystem,
-        Self::SkeletonCutSystem,
         Self::Deflated,
-        Self::PlacedSkeleton,
-        Self::NodeCubes,
-        Self::NodeCubeEdges,
         Self::Cubes,
-        Self::CubesPrimal,
-        Self::CubesDual,
         Self::CubeEdges,
-        Self::TemplateCubes,
-        Self::TemplateCubeEdges,
-        Self::CubeLoops,
-        Self::CubeLiftedLoops,
         Self::LiftedLoops,
     ];
 
     pub const fn label(self) -> &'static str {
         match self {
             Self::Skeleton => "skeleton",
-            Self::GraySkeleton => "gray skeleton",
             Self::Raw => "raw skeleton",
             Self::TreeLabeled => "tree labeled skeleton",
             Self::Labeled => "labeled skeleton",
@@ -96,21 +66,9 @@ impl SkeletonLayer {
             Self::TranslucentOptimizedPatches => "translucent optimized patches",
             Self::OptimizedBoundaries => "optimized patch boundaries",
             Self::OptimizedSkeleton => "optimized skeleton",
-            Self::OptimizedGraySkeleton => "optimized gray skeleton",
-            Self::CutSystem => "cut system",
-            Self::SkeletonCutSystem => "skeleton cut system",
             Self::Deflated => "deflated",
-            Self::PlacedSkeleton => "placed skeleton",
-            Self::NodeCubes => "node cubes",
-            Self::NodeCubeEdges => "node cube edges",
             Self::Cubes => "placed cubes",
-            Self::CubesPrimal => "primal cubes",
-            Self::CubesDual => "dual cubes",
             Self::CubeEdges => "cube edges",
-            Self::TemplateCubes => "template cubes",
-            Self::TemplateCubeEdges => "template cube edges",
-            Self::CubeLoops => "loops on the cubes",
-            Self::CubeLiftedLoops => "lifted loops on the cubes",
             Self::LiftedLoops => "lifted loops",
         }
     }
@@ -128,8 +86,6 @@ impl SkeletonLayer {
                 | Self::OptimizedPatches
                 | Self::TranslucentOptimizedPatches
                 | Self::OptimizedBoundaries
-                | Self::CutSystem
-                | Self::SkeletonCutSystem
                 | Self::LiftedLoops
         )
     }
@@ -224,10 +180,6 @@ fn build(
         RenderAsset::Mesh(graph(current, None, &colors, scale, translation)),
     );
     object.add(
-        SkeletonLayer::GraySkeleton.label(),
-        RenderAsset::Mesh(graph(current, None, &HashMap::new(), scale, translation)),
-    );
-    object.add(
         SkeletonLayer::Raw.label(),
         RenderAsset::Mesh(graph(&extraction.raw, None, &colors, scale, translation)),
     );
@@ -282,16 +234,6 @@ fn build(
                 translation,
             )),
         );
-        object.add(
-            SkeletonLayer::OptimizedGraySkeleton.label(),
-            RenderAsset::Mesh(graph(
-                &labeled.skeleton,
-                None,
-                &HashMap::new(),
-                scale,
-                translation,
-            )),
-        );
     }
     if let Some(realized) = state
         .progress
@@ -318,28 +260,21 @@ fn build(
             )),
         );
     }
-    // A minimal cut system of the optimized skeleton, spread out. Optimization keeps the IDs of the
-    // boundaries it keeps, so its loops are also those of the current skeleton.
-    let cuts: Vec<_> = optimized.map_or_else(Vec::new, |optimized| {
-        dualcube::skeleton::cut_system::run(mesh, optimized)
-    });
     let surfaces = [
         (
             Some(current),
             SkeletonLayer::Patches,
             SkeletonLayer::TranslucentPatches,
             SkeletonLayer::Boundaries,
-            SkeletonLayer::SkeletonCutSystem,
         ),
         (
             optimized,
             SkeletonLayer::OptimizedPatches,
             SkeletonLayer::TranslucentOptimizedPatches,
             SkeletonLayer::OptimizedBoundaries,
-            SkeletonLayer::CutSystem,
         ),
     ];
-    for (skeleton, patches, translucent, boundaries, cut_layer) in surfaces {
+    for (skeleton, patches, translucent, boundaries) in surfaces {
         let Some(skeleton) = skeleton else {
             continue;
         };
@@ -347,9 +282,6 @@ fn build(
             Ok(geometry) => {
                 let layers = (patches, translucent, boundaries);
                 add_surface(&mut object, &colors, &geometry, layers, scale, translation);
-                let lines = boundary_lines(&geometry, |e| cuts.contains(&e), scale, translation);
-                // Few loops, so wider.
-                object.gizmo(lines, CUT_WIDTH, -0.001, cut_layer.label());
             }
             Err(error) => warn!("Could not build {} geometry: {error}", patches.label()),
         }
@@ -390,19 +322,17 @@ fn add_surface(
         translucent_layer.label(),
         RenderAsset::TranslucentMesh(patches),
     );
-    let boundaries = boundary_lines(geometry, |_| true, scale, translation);
+    let boundaries = boundary_lines(geometry, scale, translation);
     object.gizmo(boundaries, BOUNDARY_WIDTH, -0.001, boundary_layer.label());
 }
 
-// The patch boundaries it keeps, as lines.
 fn boundary_lines(
     geometry: &dualcube::skeleton::geometry::SurfaceGeometry,
-    keep: impl Fn(SkeletonEdgeID) -> bool,
     scale: f64,
     translation: Vector3D,
 ) -> GizmoAsset {
     let mut lines = GizmoAsset::new();
-    for boundary in geometry.boundaries.iter().filter(|b| keep(b.edge)) {
+    for boundary in &geometry.boundaries {
         for pair in boundary.points.windows(2) {
             lines.line(
                 crate::render::gizmos::world_to_view(pair[0], translation, scale),

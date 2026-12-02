@@ -146,14 +146,14 @@ fn view_list_previews_on_hover_and_keeps_on_click() {
 
     // A click keeps the view, also after the mouse leaves.
     let mut y = popup.top();
-    while harness.preview.hovered != Some(ModelViewKind::CubesPrimal) {
+    while harness.preview.hovered != Some(ModelViewKind::Cubes) {
         y += 3.;
         assert!(y < popup.bottom());
         harness.hover(pos2(x, y));
     }
     harness.click(pos2(x, y));
-    assert_eq!(harness.preview.active, Some(ModelViewKind::CubesPrimal));
+    assert_eq!(harness.preview.active, Some(ModelViewKind::Cubes));
     harness.hover(pos2(700., 700.));
     assert!(harness.popup.is_none());
-    assert_eq!(harness.visible(), harness.shown(ModelViewKind::CubesPrimal));
+    assert_eq!(harness.visible(), harness.shown(ModelViewKind::Cubes));
 }

@@ -216,3 +216,26 @@ pub(crate) fn band(
     });
     Ok((split, added, boundary))
 }
+
+/// Delete a boundary and merge its other patch into `keep`, without checks; returns that patch.
+pub(crate) fn merge(
+    mesh: &Mesh<INPUT>,
+    skeleton: &mut Skeleton,
+    edge: crate::SkeletonEdgeID,
+    keep: SkeletonNodeID,
+) -> SkeletonNodeID {
+    let removed = skeleton.edges.remove(edge).unwrap();
+    let other = removed.other(keep);
+    for data in skeleton.edges.values_mut() {
+        for n in &mut data.nodes {
+            if *n == other {
+                *n = keep;
+            }
+        }
+    }
+    for crossing in removed.boundary.crossings {
+        skeleton.surface.remove(mesh, crossing);
+    }
+    skeleton.nodes.remove(other);
+    other
+}

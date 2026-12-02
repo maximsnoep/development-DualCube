@@ -3,10 +3,8 @@ use crate::resources::{ContractionStages, SkeletonResource, SkeletonState};
 use crate::ui::ModelViewKind;
 use bevy::prelude::*;
 use dualcube::prelude::*;
-use dualcube::skeleton::certify::Certificate;
 use dualcube::skeleton::pipeline::{Failure, Progress, Stage};
 use dualcube::skeleton::skeletonize::{self, Options};
-use dualcube::skeleton::{Skeleton, SkeletonEdgeID, edit};
 use std::sync::Arc;
 
 pub(super) enum Update {
@@ -97,62 +95,6 @@ impl Job {
             }
         })
         .preempting()
-    }
-
-    /// Dissolve boundaries of the shown skeleton (see `SkeletonResource::current_skeleton`, `edit::dissolve_all`) and
-    /// run the stages after extraction again through `stop`; the view stays. The certificate carries over: patches stay
-    /// contractible in the volume under the merge (see `edit::dissolve`), as under the labeling's splits.
-    pub fn dissolve_skeleton_loops(
-        mesh: Arc<mehsh::prelude::Mesh<INPUT>>,
-        extraction: skeletonize::Extraction,
-        skeleton: Skeleton,
-        certificate: Option<Certificate>,
-        edges: Vec<SkeletonEdgeID>,
-        stop: Stage,
-    ) -> Self {
-        Self::with_updates("dissolving skeleton loops", move |updates| {
-            let publish = |update| {
-                let _ = updates.send(update);
-            };
-            let mut skeleton = skeleton.clone();
-            match edit::dissolve_all(&mesh, &mut skeleton, &edges) {
-                Ok(0) => {
-                    warn!("No skeleton loop dissolved");
-                    return None;
-                }
-                Ok(dissolved) if dissolved < edges.len() => warn!(
-                    "Dissolved {dissolved} of {} skeleton loops; the others were no longer dissolvable",
-                    edges.len()
-                ),
-                Ok(dissolved) => info!("Dissolved {dissolved} skeleton loops"),
-                Err(error) => {
-                    warn!("Skeleton loops not dissolved: {error}");
-                    return None;
-                }
-            }
-            info!(
-                "Skeleton: {} nodes, {} edges",
-                skeleton.nodes.len(),
-                skeleton.edges.len()
-            );
-            let state = SkeletonState::Extracted(skeletonize::Extraction {
-                skeleton: skeleton.clone(),
-                ..extraction.clone()
-            });
-            publish(Update::State(state.clone()));
-            let mut progress = Progress::from_skeleton(skeleton);
-            progress.certificate = certificate.clone();
-            let failure = advance_until(&mesh, &mut progress, stop, &publish);
-            if let Some(error) = &failure {
-                warn!("Initialization stopped at {error}");
-            }
-            Some(JobResult::SkeletonReady {
-                state,
-                view: None,
-                progress,
-                failure,
-            })
-        })
     }
 }
 

@@ -239,15 +239,6 @@ fn auto_start_reaches_loop_drawing_and_explicit_stops_still_win() {
                 state.progress.loops.as_ref().unwrap().len()
             );
             assert!(solution.dual.is_ok());
-            // The reconstruction is kept as the skeleton output, up to its last stage.
-            let output = state.output.as_ref().expect("the skeleton output is kept");
-            assert_eq!(
-                output.loops.keys().collect::<Vec<_>>(),
-                solution.loops.keys().collect::<Vec<_>>()
-            );
-            assert_eq!(output.layout.is_some(), solution.layout.is_some());
-            assert_eq!(output.quad.is_some(), solution.quad.is_some());
-            assert!(output.fields.is_none());
             assert!(state.extraction().is_some());
             assert!(state.progress.labeling.is_some());
             state
@@ -304,49 +295,17 @@ fn placement_stop_and_cube_view_succeed_without_running_optimization() {
 }
 
 #[test]
-fn optimized_view_needs_complete_initialization() {
-    let launch = parse(&["--load=a.obj", "--auto-start=skeleton", "--view=optimized"]).unwrap();
-    assert_eq!(launch.view, Some(ModelViewKind::Optimized));
-    let launch = parse(&["--load=a.obj", "--auto-start=skeleton", "--view=cut-system"]).unwrap();
-    assert_eq!(launch.view, Some(ModelViewKind::CutSystem));
-    let launch = parse(&[
-        "--load=a.obj",
-        "--auto-start=skeleton",
-        "--view=skeleton-loops-cuts",
-    ])
-    .unwrap();
-    assert_eq!(launch.view, Some(ModelViewKind::SkeletonLoopsCuts));
-    let launch = parse(&[
-        "--load=a.obj",
-        "--auto-start=skeleton",
-        "--view=optimized-combined",
-    ])
-    .unwrap();
-    assert_eq!(launch.view, Some(ModelViewKind::OptimizedCombined));
-    let launch = parse(&[
-        "--load=a.obj",
-        "--auto-start=skeleton",
-        "--view=optimized-skeleton",
-    ])
-    .unwrap();
-    assert_eq!(launch.view, Some(ModelViewKind::OptimizedSkeleton));
+fn optimized_views_need_complete_initialization() {
     for (name, view) in [
-        ("gray", ModelViewKind::OptimizedGraySkeleton),
-        ("loops", ModelViewKind::OptimizedSkeletonLoops),
+        ("optimized", ModelViewKind::Optimized),
+        ("optimized-combined", ModelViewKind::OptimizedCombined),
+        ("optimized-skeleton", ModelViewKind::OptimizedSkeleton),
     ] {
-        let flag = format!("--view=optimized-skeleton-{name}");
+        let flag = format!("--view={name}");
         let launch = parse(&["--load=a.obj", "--auto-start=skeleton", &flag]).unwrap();
         assert_eq!(launch.view, Some(view));
+        assert!(parse(&["--load=a.obj", "--stop-after=placement", &flag]).is_err());
     }
-    assert!(
-        parse(&[
-            "--load=a.obj",
-            "--stop-after=placement",
-            "--view=cut-system"
-        ])
-        .is_err()
-    );
-    assert!(parse(&["--load=a.obj", "--stop-after=placement", "--view=optimized"]).is_err());
 }
 
 #[test]
@@ -354,47 +313,4 @@ fn saves_may_open_in_any_skeleton_view() {
     let launch = parse(&["--load=a.dc", "--view=cubes"]).unwrap();
     assert_eq!(launch.view, Some(ModelViewKind::Cubes));
     assert!(parse(&["--load=a.obj", "--view=cubes"]).is_err());
-}
-
-#[test]
-fn skeleton_loops_need_extraction() {
-    let launch = parse(&[
-        "--load=a.obj",
-        "--stop-after=surgery",
-        "--view=skeleton-loops",
-    ])
-    .unwrap();
-    assert_eq!(launch.view, Some(ModelViewKind::SkeletonLoops));
-    let launch = parse(&[
-        "--load=a.obj",
-        "--stop-after=surgery",
-        "--view=skeleton-gray",
-    ])
-    .unwrap();
-    assert_eq!(launch.view, Some(ModelViewKind::GraySkeleton));
-    assert!(
-        parse(&[
-            "--load=a.obj",
-            "--stop-after=deflation",
-            "--view=skeleton-loops"
-        ])
-        .is_err()
-    );
-}
-
-#[test]
-fn placement_views_need_placement() {
-    for (name, view) in [
-        ("placed-skeleton", ModelViewKind::PlacedSkeleton),
-        ("node-cubes", ModelViewKind::NodeCubes),
-        ("cubes-primal", ModelViewKind::CubesPrimal),
-        ("cubes-dual", ModelViewKind::CubesDual),
-        ("cubes-loops", ModelViewKind::CubesLoops),
-        ("cubes-lifted", ModelViewKind::CubesLifted),
-    ] {
-        let flag = format!("--view={name}");
-        let launch = parse(&["--load=a.obj", "--stop-after=placement", flag.as_str()]).unwrap();
-        assert_eq!(launch.view, Some(view));
-        assert!(parse(&["--load=a.obj", "--stop-after=labeling", flag.as_str()]).is_err());
-    }
 }

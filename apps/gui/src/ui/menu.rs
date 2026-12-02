@@ -11,7 +11,7 @@ use crate::render::store::{RenderObjectSetting, RenderObjectSettingStore};
 use crate::resources::{
     Configuration, FigureFormat, InputResource, SkeletonResource, SolutionResource,
 };
-use crate::view_settings::{ApplyView, ViewSettings};
+use crate::view_settings::ViewSettings;
 use bevy::prelude::*;
 use bevy_egui::egui::{
     self, Checkbox, CollapsingHeader, CursorIcon, MenuBar, Panel, RectAlign, RichText, Ui,
@@ -53,41 +53,17 @@ pub enum ModelViewKind {
     Deflated,
     Raw,
     Skeleton,
-    /// The skeleton with gray nodes.
-    GraySkeleton,
     Patches,
-    /// The patch boundaries (the skeleton's loops) on the plain input mesh.
-    SkeletonLoops,
-    /// The skeleton loops with those of the cut system wider.
-    SkeletonLoopsCuts,
-    Optimized,
-    /// A minimal cut system of the optimized skeleton (a figure only; the pipeline does not use it).
-    CutSystem,
     Combined,
+    /// The tree labeling, before cycle repairs.
+    Tree,
+    Labeled,
+    Cubes,
+    Optimized,
     /// The optimized patches with the optimized skeleton.
     OptimizedCombined,
     /// The labeled optimized skeleton on the mesh.
     OptimizedSkeleton,
-    /// The optimized skeleton with gray nodes.
-    OptimizedGraySkeleton,
-    /// The optimized patch boundaries on the plain input mesh.
-    OptimizedSkeletonLoops,
-    /// The tree labeling, before cycle repairs.
-    Tree,
-    Labeled,
-    /// The labeled skeleton at its placed node positions.
-    PlacedSkeleton,
-    /// The node cubes on their positions, with the placed skeleton.
-    NodeCubes,
-    Cubes,
-    /// The cubes with only the nodes colored.
-    CubesPrimal,
-    /// The cubes with only the edges colored.
-    CubesDual,
-    /// The template's cubes in gray with its loops.
-    CubesLoops,
-    /// The template's cubes in gray with its lifted loops (the patch boundaries).
-    CubesLifted,
     /// The labeled patch boundaries, before the template's other loops are drawn.
     Lifted,
     Dual,
@@ -96,31 +72,19 @@ pub enum ModelViewKind {
 }
 
 impl ModelViewKind {
-    const ALL: [Self; 28] = [
+    const ALL: [Self; 16] = [
         Self::Input,
         Self::Deflated,
         Self::Raw,
         Self::Skeleton,
-        Self::GraySkeleton,
         Self::Patches,
-        Self::SkeletonLoops,
-        Self::SkeletonLoopsCuts,
-        Self::Optimized,
-        Self::CutSystem,
         Self::Combined,
-        Self::OptimizedCombined,
-        Self::OptimizedSkeleton,
-        Self::OptimizedGraySkeleton,
-        Self::OptimizedSkeletonLoops,
         Self::Tree,
         Self::Labeled,
-        Self::PlacedSkeleton,
-        Self::NodeCubes,
         Self::Cubes,
-        Self::CubesPrimal,
-        Self::CubesDual,
-        Self::CubesLoops,
-        Self::CubesLifted,
+        Self::Optimized,
+        Self::OptimizedCombined,
+        Self::OptimizedSkeleton,
         Self::Lifted,
         Self::Dual,
         Self::Primal,
@@ -142,26 +106,14 @@ impl ModelViewKind {
             Self::Deflated => "Deflated",
             Self::Raw => "Raw",
             Self::Skeleton => "Skeleton",
-            Self::GraySkeleton => "Skeleton gray",
             Self::Patches => "Patches",
-            Self::SkeletonLoops => "Skeleton loops",
-            Self::SkeletonLoopsCuts => "Skeleton loops (cuts)",
             Self::Optimized => "Optimized",
-            Self::CutSystem => "Cut system",
             Self::Combined => "Combined",
             Self::OptimizedCombined => "Optimized combined",
             Self::OptimizedSkeleton => "Optimized skeleton",
-            Self::OptimizedGraySkeleton => "Optimized skeleton gray",
-            Self::OptimizedSkeletonLoops => "Optimized skeleton loops",
             Self::Tree => "Tree",
             Self::Labeled => "Labeled",
-            Self::PlacedSkeleton => "Placed skeleton",
-            Self::NodeCubes => "Node cubes",
             Self::Cubes => "Cubes",
-            Self::CubesPrimal => "Cubes primal",
-            Self::CubesDual => "Cubes dual",
-            Self::CubesLoops => "Cubes loops",
-            Self::CubesLifted => "Cubes lifted",
             Self::Lifted => "Lifted",
             Self::Dual => "Dual",
             Self::Primal => "Primal",
@@ -177,26 +129,14 @@ impl ModelViewKind {
             Self::Deflated => Figure::Deflated,
             Self::Raw => Figure::RawSkeleton,
             Self::Skeleton => Figure::Skeleton,
-            Self::GraySkeleton => Figure::GraySkeleton,
             Self::Patches => Figure::Patches,
-            Self::SkeletonLoops => Figure::SkeletonLoops,
-            Self::SkeletonLoopsCuts => Figure::SkeletonLoopsCuts,
             Self::Optimized => Figure::OptimizedPatches,
-            Self::CutSystem => Figure::CutSystem,
             Self::Combined => Figure::Combined,
             Self::OptimizedCombined => Figure::OptimizedCombined,
             Self::OptimizedSkeleton => Figure::OptimizedSkeleton,
-            Self::OptimizedGraySkeleton => Figure::OptimizedGraySkeleton,
-            Self::OptimizedSkeletonLoops => Figure::OptimizedSkeletonLoops,
             Self::Tree => Figure::TreeLabeled,
             Self::Labeled => Figure::Labeled,
-            Self::PlacedSkeleton => Figure::PlacedSkeleton,
-            Self::NodeCubes => Figure::NodeCubes,
             Self::Cubes => Figure::Cubes,
-            Self::CubesPrimal => Figure::CubesPrimal,
-            Self::CubesDual => Figure::CubesDual,
-            Self::CubesLoops => Figure::CubesLoops,
-            Self::CubesLifted => Figure::CubesLifted,
             Self::Lifted => Figure::LiftedLoops,
             Self::Dual => Figure::LoopStructure,
             Self::Primal => Figure::Segmentation,
@@ -210,7 +150,6 @@ impl ModelViewKind {
             Self::Deflated => const { &[SkeletonLayer::Deflated.label()] },
             Self::Raw => const { &[SkeletonLayer::Raw.label(), "wireframe"] },
             Self::Skeleton => const { &[SkeletonLayer::Skeleton.label(), "wireframe"] },
-            Self::GraySkeleton => const { &[SkeletonLayer::GraySkeleton.label(), "wireframe"] },
             Self::Patches => {
                 const {
                     &[
@@ -219,17 +158,6 @@ impl ModelViewKind {
                     ]
                 }
             }
-            Self::SkeletonLoops => const { &["lambert", SkeletonLayer::Boundaries.label()] },
-            Self::SkeletonLoopsCuts => {
-                const {
-                    &[
-                        "lambert",
-                        SkeletonLayer::Boundaries.label(),
-                        SkeletonLayer::SkeletonCutSystem.label(),
-                    ]
-                }
-            }
-            Self::CutSystem => const { &["lambert", SkeletonLayer::CutSystem.label()] },
             Self::Optimized => {
                 const {
                     &[
@@ -256,16 +184,6 @@ impl ModelViewKind {
                     ]
                 }
             }
-            Self::PlacedSkeleton => const { &[SkeletonLayer::PlacedSkeleton.label()] },
-            Self::NodeCubes => {
-                const {
-                    &[
-                        SkeletonLayer::NodeCubes.label(),
-                        SkeletonLayer::NodeCubeEdges.label(),
-                        SkeletonLayer::PlacedSkeleton.label(),
-                    ]
-                }
-            }
             Self::Cubes => {
                 const {
                     &[
@@ -274,56 +192,10 @@ impl ModelViewKind {
                     ]
                 }
             }
-            Self::CubesPrimal => {
-                const {
-                    &[
-                        SkeletonLayer::CubesPrimal.label(),
-                        SkeletonLayer::CubeEdges.label(),
-                    ]
-                }
-            }
-            Self::CubesDual => {
-                const {
-                    &[
-                        SkeletonLayer::CubesDual.label(),
-                        SkeletonLayer::CubeEdges.label(),
-                    ]
-                }
-            }
-            Self::CubesLoops => {
-                const {
-                    &[
-                        SkeletonLayer::TemplateCubes.label(),
-                        SkeletonLayer::TemplateCubeEdges.label(),
-                        SkeletonLayer::CubeLoops.label(),
-                    ]
-                }
-            }
-            Self::CubesLifted => {
-                const {
-                    &[
-                        SkeletonLayer::TemplateCubes.label(),
-                        SkeletonLayer::TemplateCubeEdges.label(),
-                        SkeletonLayer::CubeLiftedLoops.label(),
-                    ]
-                }
-            }
             Self::Tree => const { &[SkeletonLayer::TreeLabeled.label(), "wireframe"] },
             Self::Labeled => const { &[SkeletonLayer::Labeled.label(), "wireframe"] },
             Self::OptimizedSkeleton => {
                 const { &[SkeletonLayer::OptimizedSkeleton.label(), "wireframe"] }
-            }
-            Self::OptimizedGraySkeleton => {
-                const { &[SkeletonLayer::OptimizedGraySkeleton.label(), "wireframe"] }
-            }
-            Self::OptimizedSkeletonLoops => {
-                const {
-                    &[
-                        "lambert",
-                        SkeletonLayer::OptimizedBoundaries.label(),
-                        SkeletonLayer::CutSystem.label(),
-                    ]
-                }
             }
             Self::Lifted => const { &["black", SkeletonLayer::LiftedLoops.label()] },
             Self::Dual => &[
@@ -406,8 +278,6 @@ pub fn show(
         (&bevy_orbit_camera::LookTransform, &Projection),
         With<bevy_orbit_camera::Controller>,
     >,
-    mut apply_view: MessageWriter<'_, ApplyView>,
-    mut figure_preview: ResMut<'_, super::figure_preview::FigurePreview>,
 ) -> Result<(), BevyError> {
     // The figures are seen as the model is (the polycube window shares its rotation).
     let view = main_camera
@@ -436,7 +306,6 @@ pub fn show(
                     &skeleton,
                     view,
                     view_preview.active,
-                    &mut figure_preview.open,
                 );
                 ui.separator();
                 pipeline_bar(
@@ -447,7 +316,6 @@ pub fn show(
                     &mut evolution_live,
                     &mut view_preview,
                     &mut render_setting_store,
-                    &skeleton,
                 );
                 ui.separator();
                 // The view that the running optimization works on (see `ModelView`).
@@ -471,28 +339,14 @@ pub fn show(
                     ModelViewKind::Primal => current.layout.is_some() || evolving,
                     ModelViewKind::Quad => current.quad.is_some(),
                     ModelViewKind::Skeleton
-                    | ModelViewKind::GraySkeleton
                     | ModelViewKind::Raw
                     | ModelViewKind::Combined
-                    | ModelViewKind::Patches
-                    | ModelViewKind::SkeletonLoops => skeleton.extraction().is_some(),
+                    | ModelViewKind::Patches => skeleton.extraction().is_some(),
                     ModelViewKind::Deflated => skeleton.contracted_mesh().is_some(),
-                    ModelViewKind::PlacedSkeleton
-                    | ModelViewKind::NodeCubes
-                    | ModelViewKind::Cubes
-                    | ModelViewKind::CubesPrimal
-                    | ModelViewKind::CubesDual
-                    | ModelViewKind::CubesLoops
-                    | ModelViewKind::CubesLifted => skeleton.progress.realized.is_some(),
+                    ModelViewKind::Cubes => skeleton.progress.realized.is_some(),
                     ModelViewKind::Optimized
-                    | ModelViewKind::CutSystem
-                    | ModelViewKind::SkeletonLoopsCuts
                     | ModelViewKind::OptimizedCombined
-                    | ModelViewKind::OptimizedSkeleton
-                    | ModelViewKind::OptimizedGraySkeleton
-                    | ModelViewKind::OptimizedSkeletonLoops => {
-                        skeleton.progress.optimized.is_some()
-                    }
+                    | ModelViewKind::OptimizedSkeleton => skeleton.progress.optimized.is_some(),
                     ModelViewKind::Labeled => {
                         skeleton.progress.labeled.is_some() || skeleton.progress.labeling.is_some()
                     }
@@ -524,8 +378,6 @@ pub fn show(
                     &solution,
                     &mut automatic_rotation,
                     &mut render_setting_store,
-                    view,
-                    &mut apply_view,
                 );
             });
             ui.add_space(6.);
@@ -542,8 +394,6 @@ fn view_menu(
     solution: &SolutionResource,
     automatic_rotation: &mut AutomaticRotation,
     render_setting_store: &mut RenderObjectSettingStore,
-    view: Option<ViewSettings>,
-    apply_view: &mut MessageWriter<'_, ApplyView>,
 ) {
     let response = ui.button(RichText::new("View").color(TEXT_COLOR).size(TEXT_SIZE));
     super::menus::popup(&response)
@@ -654,10 +504,6 @@ fn view_menu(
                             }
                         }
                     });
-                    if let Some(view) = view {
-                        space(ui);
-                        view_fields(ui, view, apply_view);
-                    }
                 });
             });
         });
@@ -673,7 +519,6 @@ fn menu_bar(
     skeleton: &SkeletonResource,
     view: Option<ViewSettings>,
     selected: Option<ModelViewKind>,
-    preview: &mut bool,
 ) {
     menu_button(ui, "File", |ui| {
         if sleek_button(ui, "Load") {
@@ -730,8 +575,6 @@ fn menu_bar(
             // Framed as the camera sees the model, instead of fitted to it.
             ui.checkbox(&mut conf.figure_zoom, text("camera zoom"));
         });
-        // A window with the figure of the chosen view, rendered only while it is open.
-        ui.checkbox(preview, text("preview"));
         // The figure of the view chosen in the top bar only.
         if let Some(selected) = selected
             && sleek_button(ui, "Export view")
@@ -767,12 +610,10 @@ fn menu_bar(
         {
             jobs.write(Job::export_figures(
                 solution.current_solution.clone(),
-                conf.clone(),
                 dir,
                 input.name.clone(),
                 view,
                 skeleton.save(),
-                skeleton.output.clone(),
                 input.source.clone(),
             ));
         }
@@ -813,19 +654,6 @@ fn menu_bar(
                 InteractiveMode::None
             };
         }
-        sep(ui);
-        // Delete dissolves the hovered patch boundary (see `controls::skeleton_modification`).
-        let mut skeleton = conf.interactive_mode == InteractiveMode::SkeletonModification;
-        if ui
-            .checkbox(&mut skeleton, text("modify skeleton"))
-            .changed()
-        {
-            conf.interactive_mode = if skeleton {
-                InteractiveMode::SkeletonModification
-            } else {
-                InteractiveMode::None
-            };
-        }
     });
 }
 
@@ -844,11 +672,6 @@ pub struct ModelView {
 }
 
 impl ModelView {
-    /// The view chosen in the top bar.
-    pub fn active(&self) -> Option<ModelViewKind> {
-        self.active
-    }
-
     pub fn show_when_ready(&mut self, view: ModelViewKind) {
         self.pending = Some(view);
     }
@@ -955,7 +778,6 @@ fn pipeline_bar(
     evolution_live: &mut EvolutionLive,
     view: &mut ModelView,
     render_setting_store: &mut RenderObjectSettingStore,
-    skeleton: &SkeletonResource,
 ) {
     let current = &solution.current_solution;
     let button = |ui: &mut Ui, name: &str, enabled: bool| {
@@ -1040,12 +862,6 @@ fn pipeline_bar(
     if button(ui, "Evolve", current.mesh_ref.nr_verts() > 0) {
         evolution_live.open = true;
     }
-    // Back to what the skeleton initialization produced, to evolve from it anew.
-    if button(ui, "Restore output", skeleton.output.is_some())
-        && let Some(output) = &skeleton.output
-    {
-        jobs.write(Job::restore_output(output.clone(), current, conf.clone()));
-    }
     // Visual post-processing (smoothing the paths), only on request.
     if button(ui, "Postprocess", current.layout.is_some()) {
         jobs.write(Job::smooth_layout(current.clone(), conf.clone()));
@@ -1063,64 +879,6 @@ pub fn apply_pending_view(
     if let Some(name) = view.pending.take() {
         view.show(name, &mut settings);
     }
-}
-
-/// The camera as numbers (eye, target, up), and a view line (see `ViewSettings`) to copy or paste. Explicit, so they
-/// also work while the camera is locked.
-fn view_fields(ui: &mut Ui, view: ViewSettings, apply_view: &mut MessageWriter<'_, ApplyView>) {
-    let mut edited = view;
-    egui::Grid::new("camera position")
-        .num_columns(4)
-        .show(ui, |ui| {
-            for (name, vector) in [
-                ("eye", &mut edited.eye),
-                ("target", &mut edited.target),
-                ("up", &mut edited.up),
-            ] {
-                label(ui, name, TEXT_COLOR2);
-                for component in [&mut vector.x, &mut vector.y, &mut vector.z] {
-                    ui.add(egui::DragValue::new(component).speed(0.05).max_decimals(4));
-                }
-                ui.end_row();
-            }
-        });
-    if edited != view
-        && (edited.target - edited.eye).length_squared() > 0.
-        && edited.up != Vec3::ZERO
-    {
-        apply_view.write(ApplyView(edited));
-    }
-
-    let id = ui.make_persistent_id("pasted view");
-    let (mut pasted, mut error) =
-        ui.data_mut(|d| d.get_temp::<(String, String)>(id).unwrap_or_default());
-    ui.horizontal(|ui| {
-        if sleek_button(ui, "copy view") {
-            ui.ctx().copy_text(view.line());
-        }
-        if sleek_button(ui, "apply pasted") {
-            match ViewSettings::parse(&pasted, view) {
-                Ok(parsed) => {
-                    apply_view.write(ApplyView(parsed));
-                    error.clear();
-                }
-                Err(message) => {
-                    warn!("Cannot read the pasted view: {message}");
-                    error = message;
-                }
-            }
-        }
-    });
-    ui.add(
-        egui::TextEdit::multiline(&mut pasted)
-            .desired_rows(2)
-            .desired_width(f32::INFINITY)
-            .hint_text("paste a view line or a _view.txt"),
-    );
-    if !error.is_empty() {
-        ui.colored_label(egui::Color32::from_rgb(191, 97, 106), &error);
-    }
-    ui.data_mut(|d| d.insert_temp(id, (pasted, error)));
 }
 
 /// Locks the camera so it cannot move between stills; locking also stops automatic rotation.

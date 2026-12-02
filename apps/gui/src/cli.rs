@@ -19,12 +19,8 @@ Run from the repository root:
   --auto-start skeleton      Run skeleton initialization after loading
   --stop-after <stage>       Run through input, deflation, surgery, refinement, certification,
                              labeling, placement, optimization, or drawing
-  --view <view>              input, deflated, raw, skeleton, skeleton-gray, tree, labeled,
-                             patches, skeleton-loops, skeleton-loops-cuts, optimized,
-                             cut-system, combined, optimized-combined, optimized-skeleton,
-                             optimized-skeleton-gray, optimized-skeleton-loops,
-                             placed-skeleton, node-cubes, cubes, cubes-primal, cubes-dual,
-                             cubes-loops, cubes-lifted, lifted
+  --view <view>              input, deflated, raw, skeleton, patches, combined, tree, labeled,
+                             cubes, optimized, optimized-combined, optimized-skeleton, lifted
   --refinement               Enable embedding refinement (default off)
   --no-refinement            Skip embedding refinement
   --smooth-boundaries        Smooth the patch boundaries after surgery (default off)
@@ -137,27 +133,15 @@ impl Launch {
                         "deflated" => ModelViewKind::Deflated,
                         "raw" => ModelViewKind::Raw,
                         "skeleton" => ModelViewKind::Skeleton,
-                        "skeleton-gray" => ModelViewKind::GraySkeleton,
                         "tree" => ModelViewKind::Tree,
                         "labeled" => ModelViewKind::Labeled,
                         "lifted" => ModelViewKind::Lifted,
                         "patches" => ModelViewKind::Patches,
-                        "skeleton-loops" => ModelViewKind::SkeletonLoops,
-                        "skeleton-loops-cuts" => ModelViewKind::SkeletonLoopsCuts,
                         "optimized" => ModelViewKind::Optimized,
-                        "cut-system" => ModelViewKind::CutSystem,
                         "combined" => ModelViewKind::Combined,
                         "optimized-combined" => ModelViewKind::OptimizedCombined,
                         "optimized-skeleton" => ModelViewKind::OptimizedSkeleton,
-                        "optimized-skeleton-gray" => ModelViewKind::OptimizedGraySkeleton,
-                        "optimized-skeleton-loops" => ModelViewKind::OptimizedSkeletonLoops,
-                        "placed-skeleton" => ModelViewKind::PlacedSkeleton,
-                        "node-cubes" => ModelViewKind::NodeCubes,
                         "cubes" => ModelViewKind::Cubes,
-                        "cubes-primal" => ModelViewKind::CubesPrimal,
-                        "cubes-dual" => ModelViewKind::CubesDual,
-                        "cubes-loops" => ModelViewKind::CubesLoops,
-                        "cubes-lifted" => ModelViewKind::CubesLifted,
                         _ => return Err(format!("Unknown view: {value}")),
                     })
                 }
@@ -217,20 +201,10 @@ impl Launch {
                 ModelViewKind::Input => None,
                 ModelViewKind::Deflated => Some(Stage::Deflation),
                 ModelViewKind::Optimized
-                | ModelViewKind::CutSystem
-                | ModelViewKind::SkeletonLoopsCuts
                 | ModelViewKind::OptimizedCombined
-                | ModelViewKind::OptimizedSkeleton
-                | ModelViewKind::OptimizedGraySkeleton
-                | ModelViewKind::OptimizedSkeletonLoops => Some(Stage::Optimization),
+                | ModelViewKind::OptimizedSkeleton => Some(Stage::Optimization),
                 ModelViewKind::Lifted => Some(Stage::LoopDrawing),
-                ModelViewKind::PlacedSkeleton
-                | ModelViewKind::NodeCubes
-                | ModelViewKind::Cubes
-                | ModelViewKind::CubesPrimal
-                | ModelViewKind::CubesDual
-                | ModelViewKind::CubesLoops
-                | ModelViewKind::CubesLifted => Some(Stage::CubePlacement),
+                ModelViewKind::Cubes => Some(Stage::CubePlacement),
                 ModelViewKind::Tree | ModelViewKind::Labeled => Some(Stage::Labeling),
                 _ => Some(Stage::Extraction),
             };

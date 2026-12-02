@@ -4,11 +4,10 @@ use bevy::prelude::Vec3;
 use std::sync::mpsc;
 
 #[test]
-fn exported_figures_come_with_a_save_and_a_view_text_that_restore_them() {
+fn exported_figures_come_with_a_save_that_restores_them() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let model = root.join("crates/mehsh/assets/tetrahedron.obj");
     let solution = io::import_solution(&model).unwrap();
-    let output = solution.clone();
     let dir = root.join("target/ui-smoke/export_figures");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -33,12 +32,10 @@ fn exported_figures_come_with_a_save_and_a_view_text_that_restore_them() {
     };
     let job = Job::export_figures(
         solution,
-        Configuration::default(),
         dir.clone(),
         "tet".to_owned(),
         view,
         Some(skeleton),
-        Some(output),
         Some(model.clone()),
     );
     let (sender, _) = mpsc::channel();
@@ -55,28 +52,6 @@ fn exported_figures_come_with_a_save_and_a_view_text_that_restore_them() {
     let folder = dir.file_name().unwrap().to_string_lossy();
     assert!(folder.starts_with("tet_20") && folder.len() == "tet_YYYY-MM-DD_HHMMSS".len());
     assert!(dir.join("tet_mesh.svg").exists());
-    // The output has the same input mesh, so no figure of its own without loops.
-    assert!(!dir.join("tet_output_mesh.svg").exists());
-    let text = std::fs::read_to_string(dir.join("tet_view.txt")).unwrap();
-    assert!(text.contains("figures: tet_mesh.svg"), "{text}");
-    assert!(
-        text.contains(&format!("source: {}", model.display())),
-        "{text}"
-    );
-    let other = ViewSettings {
-        eye: Vec3::ONE,
-        target: Vec3::ZERO,
-        up: Vec3::Y,
-        loop_width: 0.006,
-        format: FigureFormat::Pdf,
-        label: false,
-        smooth_paths: true,
-        zoom: false,
-        fov: 0.75,
-        aspect: 1.,
-    };
-    assert_eq!(ViewSettings::parse(&text, other), Ok(view));
-
     let import = Job::import(dir.join("tet.dc"), Configuration::default());
     let Some(JobResult::Imported {
         skeleton, source, ..

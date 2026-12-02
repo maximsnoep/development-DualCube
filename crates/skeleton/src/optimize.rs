@@ -489,7 +489,7 @@ fn dissolve(
             return Err("Merging would create parallel edges".into());
         }
     }
-    crate::edit::merge(mesh, &mut labeled.skeleton, edge, keep);
+    crate::surface::edit::merge(mesh, &mut labeled.skeleton, edge, keep);
     labeled.labels.remove(edge);
     Ok(())
 }

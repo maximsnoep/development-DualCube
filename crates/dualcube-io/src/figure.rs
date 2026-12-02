@@ -37,47 +37,22 @@ pub enum Figure {
     RawSkeleton,
     /// The skeleton as labeled (with its junction splits and repairs).
     Skeleton,
-    /// The skeleton with gray nodes.
-    GraySkeleton,
     /// The input mesh colored by the skeleton's patches, with their boundaries.
     Patches,
-    /// The boundaries of the skeleton's patches (its loops) on the plain input mesh.
-    SkeletonLoops,
-    /// The skeleton loops with those of the cut system as wide as in its figure.
-    SkeletonLoopsCuts,
-    /// The patches after optimization.
-    OptimizedPatches,
-    /// A minimal cut system: g boundary loops of the optimized skeleton off a spanning tree (spread out), on the plain
-    /// input mesh. Cutting along their disks leaves a ball.
-    CutSystem,
     /// The patches (light) with the skeleton graph.
     Combined,
-    /// The optimized patches (light) with the optimized skeleton graph.
-    OptimizedCombined,
-    /// The optimized skeleton graph with the axis labels of its edges.
-    OptimizedSkeleton,
-    /// The optimized skeleton with gray nodes.
-    OptimizedGraySkeleton,
-    /// The boundaries of the optimized skeleton's patches on the plain input mesh.
-    OptimizedSkeletonLoops,
     /// The tree labeling, before cycle repairs.
     TreeLabeled,
     /// The skeleton graph with the axis labels of its edges.
     Labeled,
-    /// The labeled skeleton at its placed node positions (the cube centers), in a parallel projection.
-    PlacedSkeleton,
-    /// The node cubes on their positions, with the labeled edges between them, as in the placed skeleton.
-    NodeCubes,
     /// The cube placement, in a parallel projection.
     Cubes,
-    /// The cube placement with only the node cubes colored (by patch).
-    CubesPrimal,
-    /// The cube placement with only the edge cubes colored (by axis).
-    CubesDual,
-    /// The cube surface of the loop drawing's template in gray, with its loops: one crossing per face.
-    CubesLoops,
-    /// The same, with only the lifted loops (the patch boundaries, around the edge cuboids).
-    CubesLifted,
+    /// The patches after optimization.
+    OptimizedPatches,
+    /// The optimized patches (light) with the optimized skeleton graph.
+    OptimizedCombined,
+    /// The optimized skeleton graph with the axis labels of its edges.
+    OptimizedSkeleton,
     /// The labeled patch boundaries on the input mesh, before the template's other loops are drawn.
     LiftedLoops,
     /// The loops on the input mesh.
@@ -91,31 +66,19 @@ pub enum Figure {
 }
 
 impl Figure {
-    pub const ALL: [Self; 29] = [
+    pub const ALL: [Self; 17] = [
         Self::InputMesh,
         Self::Deflated,
         Self::RawSkeleton,
         Self::Skeleton,
-        Self::GraySkeleton,
         Self::Patches,
-        Self::SkeletonLoops,
-        Self::SkeletonLoopsCuts,
-        Self::OptimizedPatches,
-        Self::CutSystem,
         Self::Combined,
-        Self::OptimizedCombined,
-        Self::OptimizedSkeleton,
-        Self::OptimizedGraySkeleton,
-        Self::OptimizedSkeletonLoops,
         Self::TreeLabeled,
         Self::Labeled,
-        Self::PlacedSkeleton,
-        Self::NodeCubes,
         Self::Cubes,
-        Self::CubesPrimal,
-        Self::CubesDual,
-        Self::CubesLoops,
-        Self::CubesLifted,
+        Self::OptimizedPatches,
+        Self::OptimizedCombined,
+        Self::OptimizedSkeleton,
         Self::LiftedLoops,
         Self::LoopStructure,
         Self::Segmentation,
@@ -131,26 +94,14 @@ impl Figure {
             Self::Deflated => "deflated mesh",
             Self::RawSkeleton => "raw skeleton",
             Self::Skeleton => "skeleton",
-            Self::GraySkeleton => "gray skeleton",
             Self::Patches => "skeleton patches",
-            Self::SkeletonLoops => "skeleton loops",
-            Self::SkeletonLoopsCuts => "skeleton loops (cuts)",
             Self::OptimizedPatches => "optimized patches",
-            Self::CutSystem => "minimal cut system",
             Self::Combined => "patches and skeleton",
             Self::OptimizedCombined => "optimized patches and skeleton",
             Self::OptimizedSkeleton => "optimized skeleton",
-            Self::OptimizedGraySkeleton => "optimized gray skeleton",
-            Self::OptimizedSkeletonLoops => "optimized skeleton loops",
             Self::TreeLabeled => "tree labeled skeleton",
             Self::Labeled => "labeled skeleton",
-            Self::PlacedSkeleton => "placed skeleton",
-            Self::NodeCubes => "node cubes",
             Self::Cubes => "cube placement",
-            Self::CubesPrimal => "cube placement (primal)",
-            Self::CubesDual => "cube placement (dual)",
-            Self::CubesLoops => "loops on the cubes",
-            Self::CubesLifted => "lifted loops on the cubes",
             Self::LiftedLoops => "lifted loops",
             Self::LoopStructure => "loop structure",
             Self::Segmentation => "polycube segmentation",
@@ -167,26 +118,14 @@ impl Figure {
             Self::Deflated => "deflated",
             Self::RawSkeleton => "raw",
             Self::Skeleton => "skeleton",
-            Self::GraySkeleton => "skeleton_gray",
             Self::Patches => "patches",
-            Self::SkeletonLoops => "skeleton_loops",
-            Self::SkeletonLoopsCuts => "skeleton_loops_cuts",
             Self::OptimizedPatches => "optimized",
-            Self::CutSystem => "cut_system",
             Self::Combined => "combined",
             Self::OptimizedCombined => "optimized_combined",
             Self::OptimizedSkeleton => "optimized_skeleton",
-            Self::OptimizedGraySkeleton => "optimized_skeleton_gray",
-            Self::OptimizedSkeletonLoops => "optimized_skeleton_loops",
             Self::TreeLabeled => "tree",
             Self::Labeled => "labeled",
-            Self::PlacedSkeleton => "placed_skeleton",
-            Self::NodeCubes => "node_cubes",
             Self::Cubes => "cubes",
-            Self::CubesPrimal => "cubes_primal",
-            Self::CubesDual => "cubes_dual",
-            Self::CubesLoops => "cubes_loops",
-            Self::CubesLifted => "cubes_lifted",
             Self::LiftedLoops => "lifted",
             Self::LoopStructure => "loops",
             Self::Segmentation => "segmentation",
@@ -202,39 +141,7 @@ impl Figure {
 
     // Drawn in a parallel projection, fitted to the cubes (so that they line up).
     const fn on_placement(self) -> bool {
-        matches!(
-            self,
-            Self::PlacedSkeleton
-                | Self::NodeCubes
-                | Self::Cubes
-                | Self::CubesPrimal
-                | Self::CubesDual
-                | Self::CubesLoops
-                | Self::CubesLifted
-        )
-    }
-}
-
-/// Which cubes of the cube placement are colored; the others are gray.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum CubeColoring {
-    /// The node cubes by patch, the edge cubes by axis.
-    Combined,
-    /// Only the node cubes, by patch.
-    Primal,
-    /// Only the edge cubes, by axis.
-    Dual,
-}
-
-impl CubeColoring {
-    #[must_use]
-    pub const fn colors_nodes(self) -> bool {
-        !matches!(self, Self::Dual)
-    }
-
-    #[must_use]
-    pub const fn colors_edges(self) -> bool {
-        !matches!(self, Self::Primal)
+        matches!(self, Self::Cubes)
     }
 }
 
@@ -371,26 +278,14 @@ pub fn figure_svg(
         Figure::Deflated => skeleton::deflated(&model)?,
         Figure::RawSkeleton => skeleton::graph(&model, skeleton::Graph::Raw)?,
         Figure::Skeleton => skeleton::graph(&model, skeleton::Graph::Current)?,
-        Figure::GraySkeleton => skeleton::graph(&model, skeleton::Graph::Gray)?,
         Figure::Patches => skeleton::patches(&model, false)?,
-        Figure::SkeletonLoops => skeleton::patch_boundaries(&model, false, false)?,
-        Figure::SkeletonLoopsCuts => skeleton::patch_boundaries(&model, false, true)?,
         Figure::OptimizedPatches => skeleton::patches(&model, true)?,
-        Figure::CutSystem => skeleton::cut_system(&model)?,
         Figure::Combined => skeleton::combined(&model, false)?,
         Figure::OptimizedCombined => skeleton::combined(&model, true)?,
         Figure::OptimizedSkeleton => skeleton::graph(&model, skeleton::Graph::Optimized)?,
-        Figure::OptimizedGraySkeleton => skeleton::graph(&model, skeleton::Graph::OptimizedGray)?,
-        Figure::OptimizedSkeletonLoops => skeleton::patch_boundaries(&model, true, true)?,
         Figure::TreeLabeled => skeleton::graph(&model, skeleton::Graph::Tree)?,
         Figure::Labeled => skeleton::graph(&model, skeleton::Graph::Labeled)?,
-        Figure::PlacedSkeleton => skeleton::placed_skeleton(&model)?,
-        Figure::NodeCubes => skeleton::node_cubes(&model)?,
-        Figure::Cubes => skeleton::cubes(&model, CubeColoring::Combined)?,
-        Figure::CubesPrimal => skeleton::cubes(&model, CubeColoring::Primal)?,
-        Figure::CubesDual => skeleton::cubes(&model, CubeColoring::Dual)?,
-        Figure::CubesLoops => skeleton::cube_loops(&model, false)?,
-        Figure::CubesLifted => skeleton::cube_loops(&model, true)?,
+        Figure::Cubes => skeleton::cubes(&model)?,
         Figure::LiftedLoops => lifted_loops(&model)?,
         Figure::LoopStructure => loop_structure(&model)?,
         Figure::Segmentation => segmentation(&model)?,
@@ -713,11 +608,6 @@ enum Item {
         color: Rgb,
         width: f64,
     },
-    // An item drawn only inside of the polygons.
-    Clipped {
-        clip: Vec<Vec<[f64; 2]>>,
-        item: Box<Item>,
-    },
     // An item drawn only where the topmost of the polygons (drawn in order) lets it show.
     Masked {
         mask: Vec<(Vec<[f64; 2]>, bool)>,
@@ -757,7 +647,6 @@ static NO_SKELETON: SkeletonSave = SkeletonSave {
     drawing: None,
     loops: None,
     failure: None,
-    output: None,
 };
 
 // A face of a surface; one without a color hides what is behind it but is not drawn.
@@ -1404,7 +1293,7 @@ fn polycube(solution: &Solution, params: &FigureParams, style: &FigureStyle) -> 
             fill: style.primal[axis(direction)],
         });
     }
-    boxes(&faces, &[], &camera, style)
+    boxes(&faces, &camera, style)
 }
 
 // An axis-aligned rectangle facing the camera: normal axis, plane coordinate, and extent on the two other axes (in
@@ -1416,26 +1305,9 @@ struct AxisFace {
     fill: Rgb,
 }
 
-// An axis-aligned line segment: its axis, its ends, and its color and width (as for `Item::Line`).
-struct AxisSegment {
-    axis: usize,
-    from: Vector3D,
-    to: Vector3D,
-    color: Rgb,
-    width: f64,
-    // Drawn only inside of these quads (if any), e.g., the faces it lies on and continues onto.
-    clip: Vec<[Vector3D; 4]>,
-}
-
-// Axis-aligned faces and segments in a parallel projection: cut on the lattice of all face coordinates, drawn back to
-// front by their position in the lattice; every face cell with the sides of its face that it has. A segment piece
-// on a face is drawn over the face's cells.
-fn boxes(
-    faces: &[AxisFace],
-    segments: &[AxisSegment],
-    camera: &Camera,
-    style: &FigureStyle,
-) -> Option<Vec<Item>> {
+// Axis-aligned faces in a parallel projection: cut on the lattice of all face coordinates, drawn back to front by their
+// position in the lattice; every face cell with the sides of its face that it has.
+fn boxes(faces: &[AxisFace], camera: &Camera, style: &FigureStyle) -> Option<Vec<Item>> {
     if faces.is_empty() {
         return None;
     }
@@ -1476,20 +1348,10 @@ fn boxes(
 
     let key = |d: [f64; 3]| (0..3).map(|k| sign[k] * d[k]).sum::<f64>();
 
-    enum Piece<'a> {
-        Face {
-            face: &'a AxisFace,
-            a: [f64; 2],
-            b: [f64; 2],
-        },
-        Segment {
-            segment: &'a AxisSegment,
-            from: Vector3D,
-            to: Vector3D,
-        },
-    }
     struct Cell<'a> {
-        piece: Piece<'a>,
+        face: &'a AxisFace,
+        a: [f64; 2],
+        b: [f64; 2],
         key: f64,
     }
     let mut cells = vec![];
@@ -1506,48 +1368,12 @@ fn boxes(
                 d[ia] = 2. * i as f64 + 1.;
                 d[ib] = 2. * j as f64 + 1.;
                 cells.push(Cell {
-                    piece: Piece::Face {
-                        face: f,
-                        a: [levels[ia][i], levels[ia][i + 1]],
-                        b: [levels[ib][j], levels[ib][j + 1]],
-                    },
+                    face: f,
+                    a: [levels[ia][i], levels[ia][i + 1]],
+                    b: [levels[ib][j], levels[ib][j + 1]],
                     key: key(d),
                 });
             }
-        }
-    }
-    // The doubled lattice coordinate of a value: odd between two levels; on a level, half a step toward the viewer, so
-    // that a segment on a face (or between two of its cells) is drawn over it.
-    let doubled = |k: usize, x: f64| {
-        let i = index(k, x);
-        let on = levels[k].get(i).is_some_and(|&l| (l - x).abs() <= eps);
-        2. * i as f64 + if on { -sign[k] } else { 1. }
-    };
-    for segment in segments {
-        let k = segment.axis;
-        let (lo, hi) = {
-            let (a, b) = (segment.from[k], segment.to[k]);
-            (a.min(b), a.max(b))
-        };
-        // Cut where the segment crosses a level.
-        let mut cuts = vec![lo];
-        cuts.extend(
-            levels[k]
-                .iter()
-                .copied()
-                .filter(|&l| l > lo + eps && l < hi - eps),
-        );
-        cuts.push(hi);
-        for pair in cuts.windows(2) {
-            let (mut from, mut to) = (segment.from, segment.from);
-            from[k] = pair[0];
-            to[k] = pair[1];
-            let middle = (from + to) / 2.;
-            let d = [0, 1, 2].map(|j| doubled(j, middle[j]));
-            cells.push(Cell {
-                piece: Piece::Segment { segment, from, to },
-                key: key(d),
-            });
         }
     }
     // Farthest first.
@@ -1555,30 +1381,7 @@ fn boxes(
 
     let mut items = vec![];
     for cell in &cells {
-        let (f, [a0, a1], [b0, b1]) = match cell.piece {
-            Piece::Face { face, a, b } => (face, a, b),
-            Piece::Segment { segment, from, to } => {
-                let line = Item::Line {
-                    from: camera.project(from),
-                    to: camera.project(to),
-                    color: segment.color,
-                    width: segment.width,
-                };
-                items.push(if segment.clip.is_empty() {
-                    line
-                } else {
-                    Item::Clipped {
-                        clip: segment
-                            .clip
-                            .iter()
-                            .map(|quad| quad.iter().map(|&p| camera.project(p)).collect())
-                            .collect(),
-                        item: Box::new(line),
-                    }
-                });
-                continue;
-            }
-        };
+        let (f, [a0, a1], [b0, b1]) = (cell.face, cell.a, cell.b);
         let (ia, ib) = ((f.n + 1) % 3, (f.n + 2) % 3);
         let point = |a: f64, b: f64| {
             let mut p = Vector3D::zeros();
@@ -1652,7 +1455,7 @@ fn item_bounds(item: &Item) -> ([f64; 2], [f64; 2]) {
             extend(to);
         }
         Item::Disk { center, .. } => extend(center),
-        Item::Clipped { item, .. } | Item::Masked { item, .. } => return item_bounds(item),
+        Item::Masked { item, .. } => return item_bounds(item),
     }
     (min, max)
 }
@@ -1731,17 +1534,6 @@ fn write_item(
                 hex(*ring),
                 0.25 * radius * size
             );
-        }
-        Item::Clipped { clip, item } => {
-            *clips += 1;
-            let id = format!("clip{clips}");
-            let _ = write!(svg, r#"<clipPath id="{id}">"#);
-            for polygon in clip {
-                let _ = write!(svg, r#"<path d="{}Z"/>"#, path(polygon));
-            }
-            let _ = writeln!(svg, r#"</clipPath><g clip-path="url(#{id})">"#);
-            write_item(svg, item, page, size, clips);
-            svg.push_str("</g>\n");
         }
         Item::Masked { mask, item } => {
             *clips += 1;

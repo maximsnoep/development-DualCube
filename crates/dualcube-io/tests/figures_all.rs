@@ -31,7 +31,6 @@ fn every_view_preset_has_a_figure() {
         drawing: progress.drawing,
         loops: progress.loops,
         failure: None,
-        output: None,
     };
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("figures_all");
     let _ = std::fs::remove_dir_all(&dir);
@@ -59,14 +58,12 @@ fn every_view_preset_has_a_figure() {
         assert_eq!(names, expected);
     }
 
-    // Lines stop where they disappear: those on the cubes are clipped to the faces they lie on; those on the mesh are
-    // drawn with flat ends where they show wholly, and with round ends only through a mask of the faces around them,
-    // which cuts them off where the mesh hides them or ends.
+    // Lines on the mesh are drawn with flat ends where they show wholly, and with round ends only through a mask of the
+    // faces around them, which cuts them off where the mesh hides them or ends.
     let svg = |figure: Figure| {
         std::fs::read_to_string(dir.join(format!("blub_{}.svg", figure.slug()))).unwrap()
     };
-    assert!(svg(Figure::CubesLoops).contains("<clipPath"));
-    let loops = svg(Figure::SkeletonLoops);
+    let loops = svg(Figure::Patches);
     assert!(loops.contains(r#"stroke-linecap="butt""#));
     assert!(loops.contains("<mask"));
     let lines = loops.lines().collect::<Vec<_>>();

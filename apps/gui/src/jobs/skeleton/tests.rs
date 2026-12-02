@@ -63,5 +63,4 @@ fn deflation_publishes_its_stages_and_starts_a_new_extraction() {
     assert!(matches!(resource.state, Some(SkeletonState::Extracted(_))));
 }
 
-mod dissolve;
 mod live;

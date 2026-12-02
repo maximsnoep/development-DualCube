@@ -19,7 +19,7 @@ pub trait Import {
 
 pub use crate::formats::{
     apg::APG,
-    dc::{Dc, Save, SkeletonExtraction, SkeletonSave, SolutionParts},
+    dc::{Dc, Save, SkeletonExtraction, SkeletonSave},
     flag::Flag,
     hex::HEX,
     loops::Loops,

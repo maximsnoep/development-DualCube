@@ -1,13 +1,5 @@
 use super::*;
 use dualcube::skeleton::{CuboidOwner, RealizedSkeleton};
-use io::figure::CubeColoring;
-
-// One mesh per coloring (the cuboids it leaves out gray); the edges are shared.
-const COLORINGS: [(SkeletonLayer, CubeColoring); 3] = [
-    (SkeletonLayer::Cubes, CubeColoring::Combined),
-    (SkeletonLayer::CubesPrimal, CubeColoring::Primal),
-    (SkeletonLayer::CubesDual, CubeColoring::Dual),
-];
 
 pub(super) fn add(
     object: &mut RenderObject,
@@ -27,23 +19,17 @@ pub(super) fn add(
     let scale = 32. / (upper - lower).amax();
     let translation = -(lower + upper) * (scale / 2.);
     let hidden = layout.hidden_faces();
-    let mut builders = COLORINGS.map(|_| MeshBuilder::new());
+    let mut builder = MeshBuilder::new();
     let mut lines = GizmoAsset::new();
-    // The node cubes alone (in their colors), with their edges.
-    let mut nodes = MeshBuilder::new();
-    let mut node_lines = GizmoAsset::new();
     for (id, cube) in &layout.cuboids {
-        let node = matches!(cube.owner, CuboidOwner::Node(_));
-        let fills = COLORINGS.map(|(_, coloring)| match cube.owner {
-            CuboidOwner::Node(_) if !coloring.colors_nodes() => colors::LIGHT_GRAY,
-            CuboidOwner::Edge(_) if !coloring.colors_edges() => colors::LIGHT_GRAY,
+        let fill = match cube.owner {
             CuboidOwner::Node(node) => palette.get(&node).copied().unwrap_or(colors::LIGHT_GRAY),
             CuboidOwner::Edge(edge) => colors::from_direction(
                 realized.labeled.labels[edge].direction,
                 Some(Perspective::Primal),
                 None,
             ),
-        });
+        };
         let edge_axis = match cube.owner {
             CuboidOwner::Node(_) => None,
             CuboidOwner::Edge(edge) => Some(match realized.labeled.labels[edge].direction {
@@ -62,7 +48,7 @@ pub(super) fn add(
                 }
             }
         }
-        let mut face = |mut corners: Vec<Vector3D>, normal: Vector3D, fills: [colors::Kolor; 3]| {
+        let mut face = |mut corners: Vec<Vector3D>, normal: Vector3D, color: colors::Kolor| {
             if (corners[1] - corners[0])
                 .cross(&(corners[2] - corners[0]))
                 .dot(&normal)
@@ -73,24 +59,13 @@ pub(super) fn add(
             for p in &mut corners {
                 *p += cube.center;
             }
-            let node_builder = node.then_some((&mut nodes, fills[0]));
-            for (builder, color) in builders.iter_mut().zip(fills).chain(node_builder) {
-                for i in 1..corners.len() - 1 {
-                    builder.add_triangle(
-                        [corners[0], corners[i], corners[i + 1]],
-                        [normal; 3],
-                        color,
-                    );
-                }
+            for i in 1..corners.len() - 1 {
+                builder.add_triangle([corners[0], corners[i], corners[i + 1]], [normal; 3], color);
             }
             for i in 0..corners.len() {
                 let view = |p| crate::render::gizmos::world_to_view(p, translation, scale);
                 let (from, to) = (view(corners[i]), view(corners[(i + 1) % corners.len()]));
-                let color = colors::to_bevy(colors::DARK_GRAY);
-                lines.line(from, to, color);
-                if node {
-                    node_lines.line(from, to, color);
-                }
+                lines.line(from, to, colors::to_bevy(colors::DARK_GRAY));
             }
         };
         for axis in 0..3 {
@@ -115,14 +90,14 @@ pub(super) fn add(
                         center - u + v,
                     ],
                     normal,
-                    fills,
+                    fill,
                 );
             }
         }
         let Some(axis) = edge_axis else {
             continue;
         };
-        let bevel = fills.map(|color| color.map(|c| c * 0.8));
+        let bevel = fill.map(|c| c * 0.8);
         // Bevel only the four longitudinal edges; endpoint joints stay flush.
         let u = (axis + 1) % 3;
         let v = (axis + 2) % 3;
@@ -146,119 +121,10 @@ pub(super) fn add(
             }
         }
     }
-    for ((layer, _), mut builder) in COLORINGS.into_iter().zip(builders) {
-        builder.normalize(scale, translation);
-        object.add(layer.label(), RenderAsset::Mesh(builder.build()));
-    }
+    builder.normalize(scale, translation);
+    object.add(
+        SkeletonLayer::Cubes.label(),
+        RenderAsset::Mesh(builder.build()),
+    );
     object.gizmo(lines, 1., -0.00001, SkeletonLayer::CubeEdges.label());
-    nodes.normalize(scale, translation);
-    object.add(
-        SkeletonLayer::NodeCubes.label(),
-        RenderAsset::Mesh(nodes.build()),
-    );
-    object.gizmo(
-        node_lines,
-        1.,
-        -0.00001,
-        SkeletonLayer::NodeCubeEdges.label(),
-    );
-    template(object, realized, scale, translation);
-    // The labeled skeleton at the centers of its node cubes.
-    let mut placed = realized.labeled.skeleton.clone();
-    for (id, node) in &mut placed.nodes {
-        node.position = realized.node_positions[id];
-    }
-    object.add(
-        SkeletonLayer::PlacedSkeleton.label(),
-        RenderAsset::Mesh(graph(
-            &placed,
-            Some(&realized.labeled),
-            &HashMap::new(),
-            scale,
-            translation,
-        )),
-    );
-}
-
-// The cube surface of the loop drawing's template in gray, with its loops: all of them, and the lifted ones (the patch
-// boundaries) alone.
-fn template(
-    object: &mut RenderObject,
-    realized: &RealizedSkeleton,
-    scale: f64,
-    translation: Vector3D,
-) {
-    // Lifted off the faces, so that the lines are not hidden in them.
-    const LIFT: f64 = 0.02;
-    let view = |p| crate::render::gizmos::world_to_view(p, translation, scale);
-    let mut faces = MeshBuilder::new();
-    let mut outlines = GizmoAsset::new();
-    let mut loops = GizmoAsset::new();
-    let mut lifted = GizmoAsset::new();
-    let outline = colors::to_bevy(colors::DARK_GRAY);
-    for solid in realized.template_solids() {
-        for normal in 0..3 {
-            for positive in [false, true] {
-                if solid.hidden[normal][usize::from(positive)] {
-                    continue;
-                }
-                let (u, v) = ((normal + 1) % 3, (normal + 2) % 3);
-                let corner = |a: bool, b: bool| {
-                    let mut p = if positive { solid.hi } else { solid.lo };
-                    p[u] = if a { solid.hi[u] } else { solid.lo[u] };
-                    p[v] = if b { solid.hi[v] } else { solid.lo[v] };
-                    p
-                };
-                // Counterclockwise seen from outside.
-                let mut corners = [
-                    corner(false, false),
-                    corner(true, false),
-                    corner(true, true),
-                    corner(false, true),
-                ];
-                if !positive {
-                    corners.reverse();
-                }
-                let mut n = Vector3D::zeros();
-                n[normal] = if positive { 1. } else { -1. };
-                for i in 1..3 {
-                    faces.add_triangle(
-                        [corners[0], corners[i], corners[i + 1]],
-                        [n; 3],
-                        colors::LIGHT_GRAY,
-                    );
-                }
-                for i in 0..4 {
-                    outlines.line(view(corners[i]), view(corners[(i + 1) % 4]), outline);
-                }
-            }
-        }
-        for section in solid.sections() {
-            let mut lift = Vector3D::zeros();
-            lift[section.normal] = if section.positive { LIFT } else { -LIFT };
-            let [from, to] = section.ends.map(|p| view(p + lift));
-            let color = colors::to_bevy(colors::from_direction(
-                DIRECTIONS[section.axis],
-                Some(Perspective::Dual),
-                None,
-            ));
-            loops.line(from, to, color);
-            if section.boundary {
-                lifted.line(from, to, color);
-            }
-        }
-    }
-    faces.normalize(scale, translation);
-    object.add(
-        SkeletonLayer::TemplateCubes.label(),
-        RenderAsset::Mesh(faces.build()),
-    );
-    object.gizmo(
-        outlines,
-        1.,
-        -0.00001,
-        SkeletonLayer::TemplateCubeEdges.label(),
-    );
-    object.gizmo(loops, 4., -0.0001, SkeletonLayer::CubeLoops.label());
-    object.gizmo(lifted, 4., -0.0001, SkeletonLayer::CubeLiftedLoops.label());
 }

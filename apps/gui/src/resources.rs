@@ -211,9 +211,6 @@ pub struct SkeletonResource {
     /// The stages after extraction.
     pub progress: dualcube::skeleton::pipeline::Progress,
     pub initialization_failure: Option<dualcube::skeleton::pipeline::Failure>,
-    /// The solution the initialization reconstructed (loops, segmentation, polycube), kept as it was while the current
-    /// one evolves; without flow fields.
-    pub output: Option<Solution>,
 }
 
 /// Deflated only, or extracted.
@@ -234,13 +231,11 @@ impl SkeletonResource {
                 .initialization_failure
                 .as_ref()
                 .map(|failure| (failure.stage, failure.error.to_string())),
-            output: self.output.as_ref().map(io::SolutionParts::of),
         })
     }
 
-    /// Takes the stages of a save (its output on `mesh`, the mesh it was saved with); the contraction stages and the
-    /// shown contraction stage stay.
-    pub fn restore(&mut self, save: io::SkeletonSave, mesh: &Arc<mehsh::prelude::Mesh<INPUT>>) {
+    /// Takes the stages of a save; the contraction stages and the shown contraction stage stay.
+    pub fn restore(&mut self, save: io::SkeletonSave) {
         let skeleton = match &save.extraction {
             Some(SkeletonState::Extracted(extraction)) => Some(extraction.skeleton.clone()),
             _ => None,
@@ -265,7 +260,6 @@ impl SkeletonResource {
                     error: message.into(),
                 }
             }),
-            output: save.output.map(|parts| parts.with_mesh(mesh.clone())),
         };
     }
 
@@ -283,20 +277,6 @@ impl SkeletonResource {
         let labeling = self.progress.labeling.as_ref().map(|a| &a.skeleton);
         let labeled = self.progress.labeled.as_ref().map(|l| &l.skeleton);
         Some(labeling.or(labeled).unwrap_or(extracted))
-    }
-
-    /// The furthest stage the initialization ran (reached or failed at), from extraction up to loop drawing.
-    pub fn last_stage(&self) -> dualcube::skeleton::pipeline::Stage {
-        use dualcube::skeleton::pipeline::Stage;
-        let reached = Stage::ALL
-            .into_iter()
-            .filter(|&s| s <= Stage::LoopDrawing && self.progress.done(s))
-            .last()
-            .unwrap_or(Stage::Extraction);
-        self.initialization_failure
-            .as_ref()
-            .map_or(reached, |f| f.stage.max(reached))
-            .clamp(Stage::Extraction, Stage::LoopDrawing)
     }
 
     pub fn contracted_mesh(
