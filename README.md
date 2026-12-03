@@ -6,7 +6,7 @@ This project requires the Rust programming language and the Cargo package manage
 
 Meshes of positive genus also need two external programs:
 - [TetGen](https://github.com/TetGen/TetGen) (genus >= 1): for tetrahedralization.
-- [DiskScissors](https://github.com/SteffenHinderink/DiskScissors) (genus ≥>=2): for certifying volume-contractibility of skeleton loops.
+- [DiskScissors](https://github.com/SteffenHinderink/DiskScissors) (genus >= 2): for certifying volume-contractibility of skeleton loops.
 
 Both are found on `PATH`, or through the environment variables `TETGEN_EXECUTABLE` and `DISKSCISSORS_EXECUTABLE`.
 
